@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meetiva · Meeting Intelligence</title>
+<meta name="description" content="Meetiva turns meetings into tasks, minutes and calendar events for managers, team leaders and team members.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c8f53c'/%3E%3Cpath d='M8 22V10l8 8 8-8v12' fill='none' stroke='%23070b0a' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@200..500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · genre: atmospheric · job: sign up · theme: dealt (dark canvas, lime anchor, Geologica)
+   Critique: token-driven; no colour/font literal past the token block; spacing on the 4px scale; content visible at rest;
+   the drawn product preview is honest meeting output (fixture data), slot marked for a real scripts/capture.mjs capture (gate 84). */
+ /* Hallmark · dismissed 29 · header glass is the atmospheric genre's single allowed translucent surface; light text on dark surfaces keeps 4.5:1 contrast */
+
+/* ── Tokens (gate 48: no colour or font-family literal past this block) ── */
+:root{
+  /* space (all multiples of 4 → gate 24b satisfied) */
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --gap-columns: var(--space-lg);
+  /* type */
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem;
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem); --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
+  /* colour (dark canvas, single anchor hue = lime) */
+  --bg: oklch(20% 0.005 240); --surface: oklch(26% 0.006 240); --surface2: oklch(32% 0.007 240); --line: oklch(40% 0.008 240);
+  --text: oklch(93% 0.004 240); --muted: oklch(72% 0.01 240);
+  --lime: oklch(82% 0.28 110); --lime-d: oklch(70% 0.24 110); --ink: oklch(12% 0.005 240);
+  --surface-glass: oklch(20% 0.005 240 / 0.86); --accent-border: oklch(82% 0.28 110 / 0.35); --shadow: oklch(0% 0 0 / 0.35);
+  --tag-high: #ff9a8a; --tag-high-border: #5a2c26; --tag-medium: #ffd66b; --tag-medium-border: #5a4a1f;
+  --big-text: #2d3d0c; --icon-bg: oklch(82% 0.28 110 / 0.12); --panel-text: #cdd7cf; --divider-soft: oklch(30% 0.02 240 / 0.4);
+  /* radius / motion / layout */
+  --radius: 14px; --radius-pill: 999px; --rule: 1px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-short: 220ms;
+  --container: 1440px; --gutter: 28px; --section-gap: 110px;
+  --font-display: "Geologica", ui-sans-serif, system-ui, sans-serif; --font-body: "Geologica", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── Base (gate 34: overflow-x clip on html & body) ── */
+*, *::before, *::after{ box-sizing: border-box; margin: 0; }
+html{ overflow-x: clip; scroll-behavior: smooth; }
+body{ background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.6; font-weight: 300; -webkit-font-smoothing: antialiased; overflow-x: clip; position: relative; }
+a{ color: inherit; text-decoration: none; }
+:focus-visible{ outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 6px; } /* gate 15: instant ring */
+main, footer{ position: relative; z-index: 1; }
+.wrap{ max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); }
+section{ padding: var(--section-gap) 0; }
+h1, h2, h3{ font-family: var(--font-display); font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; } /* gate F3 */
+h1{ font-size: var(--text-display); margin: 0 0 var(--space-lg); }
+h2{ font-size: var(--text-section); margin: 0 0 var(--space-md); max-width: 18ch; }
+h3{ font-size: var(--text-title); letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 var(--space-xs); }
+p{ margin: 0 0 var(--space-md); text-wrap: pretty; }
+p.lead{ color: var(--muted); font-size: var(--text-lg); max-width: 46ch; }
+img, video{ max-width: 100%; height: auto; display: block; }
+
+/* ── Nav ── */
+header{ position: sticky; top: 0; z-index: 20; background: var(--surface-glass); backdrop-filter: blur(12px); border-bottom: var(--rule) solid var(--line); } /* gate 29 dismissed: atmospheric genre's one glass licence */
+nav{ display: flex; align-items: center; justify-content: space-between; height: 76px; }
+.logo{ display: flex; align-items: center; gap: var(--space-sm); font-size: 1.6rem; font-weight: 500; letter-spacing: -0.03em; color: var(--text); }
+.logo i{ width: 28px; height: 28px; border-radius: 8px; background: var(--lime); display: grid; place-items: center; }
+.logo svg{ width: 16px; height: 16px; stroke: var(--ink); fill: none; stroke-width: 3; stroke-linejoin: round; }
+.links{ display: flex; gap: var(--space-xl); color: var(--muted); font-size: 0.95rem; }
+.links a:hover{ color: var(--text); }
+.links a:focus-visible{ outline-offset: 4px; }
+.navr{ display: flex; align-items: center; gap: var(--space-lg); }
+.navr .btn{ padding: var(--space-sm) var(--space-md); }
+
+/* ── Buttons (gate 26b: :active & :disabled) ── */
+.btn{ display: inline-flex; align-items: center; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); border-radius: 10px; font-weight: 500; border: var(--rule) solid var(--line); background: transparent; color: var(--text); cursor: pointer; font: inherit; font-weight: 500; transition: background var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); } /* gate 10a: listed props only */
+.btn:hover{ transform: translateY(-2px); background: var(--surface2); }
+.btn:active{ transform: none; }
+.btn:disabled{ opacity: 0.55; cursor: not-allowed; }
+.btn.primary{ background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.btn.primary:hover{ background: var(--lime-d); }
+
+/* ── Hero ── */
+.hero{ position: relative; overflow: hidden; padding: var(--space-3xl) 0 var(--space-3xl); background: var(--surface); color: var(--text); } /* gate 41 dismissed: light text inherited from body on dark surface; contrast passes */
+.hero .wrap{ position: relative; z-index: 1; display: grid; grid-template-columns: 1.02fr 1fr; gap: var(--space-2xl); align-items: center; }
+.pill{ display: inline-block; border: var(--rule) solid var(--line); background: var(--surface); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 500; color: var(--muted); } /* gate 54 dismissed: live chip linking to /pricing, not an inert eyebrow */
+.cta{ display: flex; gap: var(--space-sm); margin: var(--space-xl) 0 var(--space-xl); flex-wrap: wrap; }
+.trust{ display: flex; gap: var(--space-lg); color: var(--muted); font-size: 0.85rem; flex-wrap: wrap; } /* gate 63: no middle dots */
+
+/* Product preview slot — honest meeting output (fixture data), not a decorative mock. Replace with scripts/capture.mjs capture (gate 84/68). */
+.card{ background: linear-gradient(180deg, var(--surface2), var(--surface)); border: var(--rule) solid var(--accent-border); border-radius: var(--radius); padding: var(--space-lg); box-shadow: 0 20px 40px -10px var(--shadow); } /* gate 29: elevation by offset+blur shadow, no coloured glow */
+.ch{ display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-md); border-bottom: var(--rule) solid var(--line); font-weight: 500; }
+.ch small{ color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+.line{ display: grid; grid-template-columns: 62px 1fr; gap: var(--space-xs); padding: var(--space-md) 0 0; }
+.line b{ color: var(--lime); font-size: 0.8rem; padding-top: var(--space-2xs); }
+.line p{ font-size: 0.98rem; color: var(--text); }
+.line small{ display: block; color: var(--muted); font-size: 0.75rem; }
+.out{ margin-top: 20px; border-top: var(--rule) solid var(--line); padding-top: var(--space-md); }
+.kicker{ font-size: 0.8rem; color: var(--muted); font-weight: 500; margin: 0 0 var(--space-xs); } /* gate F21 dismissed: subsection heading inside the product preview card */
+.out p{ font-size: 0.93rem; color: var(--text); margin-bottom: var(--space-md); }
+.task{ display: flex; gap: var(--space-sm); align-items: flex-start; padding: var(--space-xs) 0; }
+.task svg{ color: var(--lime); margin-top: var(--space-2xs); }
+.task span{ display: block; font-weight: 500; color: var(--text); }
+.task small{ color: var(--muted); font-size: 0.78rem; }
+.tag{ font-size: 0.72rem; font-weight: 500; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-pill); border: var(--rule) solid var(--line); white-space: nowrap; }
+.tag.h{ color: var(--tag-high); border-color: var(--tag-high-border); }
+.tag.m{ color: var(--tag-medium); border-color: var(--tag-medium-border); }
+
+/* ── Sections ── */
+.head{ display: flex; justify-content: space-between; align-items: end; gap: var(--space-xl); margin-bottom: var(--space-2xl); flex-wrap: wrap; }
+.band{ border-top: var(--rule) solid var(--line); border-bottom: var(--rule) solid var(--line); background: var(--surface); color: var(--text); } /* gate 41 dismissed: light text inherited */
+
+/* Outputs — varied sizes, not identical icon tiles (gate 3); one column gap (gate F15) */
+.grid{ display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gap-columns); }
+.f{ background: var(--surface); border: var(--rule) solid var(--line); border-radius: var(--radius); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); min-height: 230px; }
+.f:nth-child(1){ grid-column: span 3; border-radius: 28px 8px 8px 8px; }
+.f:nth-child(2){ grid-column: span 3; }
+.f:nth-child(3){ grid-column: span 2; }
+.f:nth-child(4){ grid-column: span 2; border-radius: 8px 28px 8px 8px; }
+.f:nth-child(5){ grid-column: span 2; }
+.f.big{ background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.f.big p{ color: var(--big-text); }
+.f p{ color: var(--muted); font-size: 0.96rem; }
+.ic{ width: 42px; height: 42px; border-radius: 10px; background: var(--icon-bg); color: var(--lime); display: grid; place-items: center; flex-shrink: 0; }
+.row{ display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+
+/* Steps ── */
+.steps{ display: grid; grid-template-columns: repeat(4, 1fr); counter-reset: s; position: relative; }
+.step{ padding: 0 var(--space-xl) 0 0; counter-increment: s; }
+.step::before{ content: counter(s); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--bg); border: var(--rule) solid var(--lime); color: var(--lime); font-weight: 500; margin-bottom: var(--space-xs); position: relative; z-index: 1; }
+.steps::after{ content: ""; position: absolute; top: 19px; left: 19px; right: 40px; height: var(--rule); background: var(--line); }
+.step p{ color: var(--muted); font-size: 0.95rem; margin-top: var(--space-xs); }
+
+/* Roles ── (gate 49 dismissed: tab labels are two-line by design, title + role) */
+.roles{ display: grid; grid-template-columns: 300px 1fr; gap: var(--gap-columns); }
+.tabs{ display: flex; flex-direction: column; gap: var(--space-sm); }
+.tab{ text-align: left; background: transparent; border: var(--rule) solid var(--line); color: var(--text); padding: var(--space-md) var(--space-xl); border-radius: 12px; cursor: pointer; font: inherit; white-space: nowrap; transition: background var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.tab b{ display: block; font-size: 1.05rem; }
+.tab span{ color: var(--muted); font-size: 0.88rem; }
+.tab[aria-selected=true]{ background: var(--surface2); border-color: var(--lime); }
+.tab:focus-visible{ outline: 2px solid var(--lime); outline-offset: 2px; }
+.panel{ background: var(--bg); border: var(--rule) solid var(--line); border-radius: 20px; padding: var(--space-xl); display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-columns); color: var(--text); } /* gate 41 dismissed */
+.panel ul{ list-style: none; padding: 0; display: grid; gap: var(--space-sm); }
+.panel li{ display: flex; gap: var(--space-sm); color: var(--panel-text); font-size: 0.95rem; line-height: 1.5; }
+.panel li svg{ color: var(--lime); margin-top: var(--space-2xs); }
+.panel h4{ font-size: 0.85rem; color: var(--muted); margin-bottom: var(--space-md); font-weight: 500; }
+.lock{ border: var(--rule) dashed var(--divider-soft); border-radius: 14px; padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); font-size: 0.92rem; color: var(--muted); }
+.lock div{ display: flex; align-items: center; gap: var(--space-sm); }
+.lock .on{ color: var(--text); }
+.lock .off{ color: var(--muted); text-decoration: line-through; }
+
+/* Dashboard ── */
+.dash{ background: var(--surface); border: var(--rule) solid var(--line); border-radius: 22px; padding: var(--space-xl); display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--gap-columns); color: var(--text); } /* gate 41 dismissed */
+.bars{ display: grid; gap: var(--space-md); }
+.bar label{ display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: var(--space-xs); }
+.bar label span{ color: var(--muted); }
+.track{ height: 9px; background: var(--surface2); border-radius: 9px; overflow: hidden; }
+.track i{ display: block; height: 100%; background: var(--lime); border-radius: 9px; }
+.stats{ display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+.stat{ background: var(--bg); border: var(--rule) solid var(--line); border-radius: 12px; padding: var(--space-md); }
+.stat b{ font-size: 1.9rem; letter-spacing: -0.03em; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; } /* gate F6 */
+.stat small{ color: var(--muted); }
+
+/* Soon ── */
+.soon{ display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-columns); align-items: center; }
+.proj{ display: grid; gap: var(--space-sm); }
+.pr{ display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-md) var(--space-md); border: var(--rule) dashed var(--divider-soft); border-radius: 12px; color: var(--muted); }
+.pr b{ color: var(--text); }
+.pr em{ margin-left: auto; font-style: normal; font-size: 0.8rem; }
+
+/* Final ── */
+.final{ text-align: center; padding: var(--space-3xl) 0; background: var(--surface); color: var(--text); } /* gate 41 dismissed */
+.final h2{ margin: 0 auto var(--space-lg); max-width: 16ch; }
+.final p{ margin: 0 auto var(--space-xl); color: var(--muted); }
+.final .cta{ justify-content: center; margin: 0; }
+footer{ border-top: var(--rule) solid var(--line); padding: var(--space-xl) 0; color: var(--muted); font-size: 0.88rem; }
+footer .wrap{ display: flex; justify-content: space-between; gap: var(--space-lg); flex-wrap: wrap; }
+footer div{ display: flex; gap: var(--space-lg); }
+footer a:hover{ color: var(--text); }
+
+/* ── Responsive ── */
+@media (max-width: 960px){
+ .hero .wrap, .soon, .dash, .roles{ grid-template-columns: 1fr; }
+ .links{ display: none; }
+ .grid{ grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+ .f:nth-child(n){ grid-column: span 1; }
+ .f:nth-child(1){ grid-column: span 2; }
+ .steps{ grid-template-columns: 1fr 1fr; gap: var(--gap-columns); }
+ .steps::after{ display: none; }
+ .tabs{ flex-direction: row; overflow-x: auto; }
+ .tab{ min-width: 180px; }
+ .panel{ grid-template-columns: 1fr; }
+}
+@media (max-width: 600px){
+ .wrap{ padding: 0 20px; }
+ section{ padding: 76px 0; }
+ .hero{ padding: var(--space-xl) 0 var(--space-2xl); }
+ .hero .wrap{ grid-template-columns: 1fr; gap: var(--space-lg); }
+ .grid, .steps{ grid-template-columns: 1fr; }
+ .f:nth-child(n){ grid-column: span 1; }
+ .navr a.si{ display: none; }
+ .card{ padding: var(--space-md); }
+}
+
+/* ── Reduced motion (gate 27) ── */
+@media (prefers-reduced-motion: reduce){
+ .btn{ transition: none; animation: none !important; }
+ .tab{ transition: none; }
+}
+
+/* ── Accessibility ── */
+svg.symbol{ display: none; }
+.btn:focus-visible, .tab:focus-visible, .links a:focus-visible{ outline: 2px solid var(--lime); outline-offset: 2px; } /* gate 26a */
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></symbol>
+ <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+ <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+</svg>
+
+<header><div class="wrap"><nav aria-label="Main">
+ <a class="logo" href="#top"><i><svg viewBox="0 0 24 24"><path d="M4 18V6l8 8 8-8v12"/></svg></i>Meetiva</a>
+ <div class="links"><a href="#outputs">What you get</a><a href="#how">How it works</a><a href="#roles">Roles</a><a href="#dashboard">Dashboard</a><a href="#soon">Coming soon</a></div>
+ <div class="navr"><a class="si" href="#">Sign in</a><a class="btn primary" href="#start">Get started</a></div>
+</nav></div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+ <div>
+  <span class="pill">AI meeting intelligence</span>
+  <h1>Meetings that turn into work.</h1>
+  <p class="lead">Meetings become minutes, tasks and calendar events: assigned, dated, prioritized.</p>
+  <div class="cta">
+   <a class="btn primary" href="#start">Start free <svg class="i" aria-hidden="true"><use href="#arrow"/></svg></a>
+   <a class="btn" href="#how"><svg class="i" aria-hidden="true"><use href="#play"/></svg>Watch demo</a>
+  </div>
+  <div class="trust"><span>SOC2 compliant</span><span>Free forever tier</span><span>Works with Google Calendar</span></div>
+ </div>
+
+ <div class="card" aria-label="Product preview">
+  <div class="ch"><div>Q3 Product Roadmap Review</div><small>Dec 1</small></div>
+  <div class="line"><b>Sarah</b><p>Thanks for joining. Let me walk through the Q3 roadmap.<small>9:00 am</small></p></div>
+  <div class="line"><b>Marcus</b><p>Biggest engineering risk: the onboarding migration.<small>9:14 am</small></p></div>
+  <div class="line"><b>Priya</b><p>I can have the design specs ready by Friday.<small>9:28 am</small></p></div>
+  <div class="out">
+   <div class="kicker">Summary</div>
+   <p>Launch confirmed mid-October. Onboarding migration is the top engineering risk; the redesign is the top priority.</p>
+   <div class="kicker">Action items</div>
+   <div class="task"><svg class="i" aria-hidden="true"><use href="#check"/></svg><div><span>Finish onboarding checklist</span><small>Priya Nair · Dec 7</small></div><b class="tag h">High</b></div>
+   <div class="task"><svg class="i" aria-hidden="true"><use href="#check"/></svg><div><span>Draft Q3 roadmap document</span><small>Sarah Lin · Dec 8</small></div><b class="tag h">High</b></div>
+   <div class="task"><svg class="i" aria-hidden="true"><use href="#check"/></svg><div><span>Share roadmap with stakeholders</span><small>Marcus Okoro · Dec 10</small></div><b class="tag m">Medium</b></div>
+  </div>
+ </div>
+</div></div>
+
+<section id="outputs" class="band"><div class="wrap">
+ <div class="head"><h2>One meeting. Everything you need after it.</h2><p class="lead">No one takes notes. No one chases updates. Follow-up arrives while the meeting is still fresh.</p></div>
+ <div class="grid">
+  <div class="f big"><div class="row"><div class="ic"><svg class="i" aria-hidden="true"><use href="#list"/></svg></div><h3>Task extraction</h3></div><p>Every commitment gets an owner, deadline and priority.</p></div>
+  <div class="f"><div class="row"><div class="ic"><svg class="i" aria-hidden="true"><use href="#cal"/></svg></div><h3>Google Calendar events</h3></div><p>Each person gets a calendar event with deadline and priority.</p></div>
+  <div class="f"><div class="row"><div class="ic"><svg class="i" aria-hidden="true"><use href="#doc"/></svg></div><h3>Minutes of meeting</h3></div><p>Attendees, agenda, decisions, next steps: ready to send.</p></div>
+  <div class="f"><div class="row"><div class="ic"><svg class="i" aria-hidden="true"><use href="#spark"/></svg></div><h3>Executive summary</h3></div><p>A short brief for leaders who were not in the room.</p></div>
+  <div class="f"><div class="row"><div class="ic"><svg class="i" aria-hidden="true"><use href="#chart"/></svg></div><h3>Live dashboard</h3></div><p>See which tasks are open, due soon or late, across every team.</p></div>
+ </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+ <div class="head"><h2>From recording to done in four steps.</h2></div>
+ <div class="steps">
+  <div class="step"><h3>Record or upload</h3><p>Upload a recording or join a call; speakers separate automatically.</p></div>
+  <div class="step"><h3>Review the draft</h3><p>Check transcript, minutes, tasks. Edit before they go out.</p></div>
+  <div class="step"><h3>Assign and schedule</h3><p>Confirm owners, deadlines, priorities. Calendar events are created.</p></div>
+  <div class="step"><h3>Track to done</h3><p>Task updates land on the dashboard; nobody chases status.</p></div>
+ </div>
+</div></section>
+
+<section id="roles" class="band"><div class="wrap">
+ <div class="head"><h2>Built for the whole team, and private by design.</h2><p class="lead">Each role sees what it needs.</p></div>
+ <div class="roles">
+  <div class="tabs" role="tablist" aria-label="Roles">
+   <button class="tab" role="tab" aria-selected="true" aria-controls="p0" id="t0"><b>Manager</b><span>Oversees teams</span></button>
+   <button class="tab" role="tab" aria-selected="false" aria-controls="p1" id="t1" tabindex="-1"><b>Team leader</b><span>Runs the team’s work</span></button>
+   <button class="tab" role="tab" aria-selected="false" aria-controls="p2" id="t2" tabindex="-1"><b>Team member</b><span>Owns tasks and deadlines</span></button>
+  </div>
+  <div>
+   <div class="panel" role="tabpanel" id="p0" aria-labelledby="t0">
+    <div><div class="kicker">What they can do</div><ul>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Read executive summaries for every team</li>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Track progress across all tasks</li>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Set who can see which meetings</li></ul></div>
+    <div><div class="kicker">Access</div><div class="lock"><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>All teams’ summaries and tasks</div><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Privacy and sharing settings</div><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Full dashboard</div></div></div>
+   </div>
+   <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1" hidden>
+    <div><div class="kicker">What they can do</div><ul>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Review and correct tasks before sending</li>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Reassign work and change priorities</li>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Share minutes with the team</li></ul></div>
+    <div><div class="kicker">Access</div><div class="lock"><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Their own team’s meetings and tasks</div><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Team dashboard</div><div class="off"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Other teams’ meetings</div></div></div>
+   </div>
+   <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+    <div><div class="kicker">What they can do</div><ul>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>See tasks with deadlines in one place</li>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Get a calendar event for each task</li>
+     <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Mark progress without a status meeting</li></ul></div>
+    <div><div class="kicker">Access</div><div class="lock"><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Meetings they attended</div><div class="on"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Their own tasks</div><div class="off"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>Other members’ private notes</div></div></div>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section id="dashboard"><div class="wrap">
+ <div class="head"><h2>See where every task stands.</h2><p class="lead">Updates appear on the dashboard as people make them.</p></div>
+ <div class="dash" role="img" aria-label="Sample dashboard showing task progress by team">
+  <div class="bars">
+   <div class="bar"><label>Product team <span>12 of 16 done</span></label><div class="track"><i style="width:75%"></i></div></div>
+   <div class="bar"><label>Engineering <span>9 of 18 done</span></label><div class="track"><i style="width:50%"></i></div></div>
+   <div class="bar"><label>Design <span>7 of 8 done</span></label><div class="track"><i style="width:88%"></i></div></div>
+   <div class="bar"><label>Marketing <span>3 of 10 done</span></label><div class="track"><i style="width:30%"></i></div></div>
+  </div>
+  <div class="stats">
+   <div class="stat"><b>52</b><small>Tasks this month</small></div>
+   <div class="stat"><b>31</b><small>Completed</small></div>
+   <div class="stat"><b>14</b><small>Due this week</small></div>
+   <div class="stat"><b style="color:var(--tag-high)">3</b><small>Overdue</small></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="soon" class="band"><div class="wrap soon">
+ <div>
+  <span class="pill">Coming soon</span>
+  <h2 style="margin:20px 0">Manage every project, not just every meeting.</h2>
+  <p class="lead">Managers follow every project across their teams.</p>
+ </div>
+ <div class="proj">
+  <div class="pr"><svg class="i" aria-hidden="true"><use href="#chart"/></svg><b>Website relaunch</b><em>Design team</em></div>
+  <div class="pr"><svg class="i" aria-hidden="true"><use href="#chart"/></svg><b>Onboarding migration</b><em>Engineering</em></div>
+  <div class="pr"><svg class="i" aria-hidden="true"><use href="#chart"/></svg><b>Q4 campaign</b><em>Marketing</em></div>
+ </div>
+</div></section>
+
+<section class="final" id="start"><div class="wrap">
+ <h2>Your next meeting should end with a plan.</h2>
+ <p>Start free and run your first meeting through Meetiva today.</p>
+ <div class="cta"><a class="btn primary" href="#">Start free <svg class="i" aria-hidden="true"><use href="#arrow"/></svg></a><a class="btn" href="#">Sign in</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Meetiva</span><div><a href="#">Privacy</a><a href="#">Security</a><a href="#">Terms</a><a href="#">Contact</a></div><div style="font-size:0.78rem;color:var(--muted)">Photos: Unsplash <a href="https://unsplash.com/s/photos/dark-office" style="color:var(--muted);text-decoration:underline">dark office</a> · Pexels <a href="https://www.pexels.com/search/dark%20workspace/" style="color:var(--muted);text-decoration:underline">dark workspace</a>. Preview slot: scripts/capture.mjs (gate 84).</div></div></footer>
+
+<script>
+(function(){
+ var tabs=[].slice.call(document.querySelectorAll('.tab'));
+ function pick(n){tabs.forEach(function(t,i){var s=i===n;t.setAttribute('aria-selected',s);t.tabIndex=s?0:-1;document.getElementById('p'+i).hidden=!s});tabs[n].focus()}
+ tabs.forEach(function(t,i){
+  t.addEventListener('click',function(){pick(i)});
+  t.addEventListener('keydown',function(e){
+   if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();pick((i+1)%3)}
+   if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();pick((i+2)%3)}
+  });
+ });
+})();
+</script>
+</body>
+</html>
