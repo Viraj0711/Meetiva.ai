@@ -31,6 +31,7 @@
     "prod:shutdown": "npx pm2 delete meetiva-backend"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.19",
     "concurrently": "^9.1.0",
     "pm2": "^7.0.3"
   },
@@ -53,6 +54,10 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@astryxdesign/core": "^0.7.19",
+    "@astryxdesign/theme-neutral": "^0.7.19",
+    "@lucasmarkes/hairline": "^0.5.1",
+    "@stylexjs/stylex": "^0.19.2",
     "axios": "^1.20.0"
   },
   "overrides": {
