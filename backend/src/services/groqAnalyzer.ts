@@ -1,6 +1,12 @@
 import type { Sentiment, TaskStatus, MeetingPriority } from '../lib/shared';
 import { AppError } from '../lib/errors';
 import { createLogger } from '../lib/logger';
+import {
+  getCachedAnalysis,
+  setCachedAnalysis,
+  getCachedSummary,
+  setCachedSummary,
+} from '../lib/llmCache';
 import { MEETING_SUMMARY_PROMPT, MEETING_SUMMARY_PROMPT_BRIEF, MEETING_SUMMARY_PROMPT_DETAILED, MEETING_MINUTES_PROMPT, TASK_EXTRACTION_PROMPT } from '../prompts';
 
 const log = createLogger('groqAnalyzer');
@@ -95,6 +101,11 @@ export const generateSummaryOnly = async (transcript: string, summaryMode?: stri
   };
   const resolvedMode = summaryMode || 'standard';
   console.log('[generateSummaryOnly] summaryMode:', summaryMode, '→ resolved:', resolvedMode);
+
+  // ── Cache: skip Groq if we already summarized this transcript + mode ──
+  const cachedSummary = await getCachedSummary(transcript, summaryMode);
+  if (cachedSummary !== null) return cachedSummary;
+
   const summaryPrompt = `${promptMap[resolvedMode] || MEETING_SUMMARY_PROMPT}
 
 Transcript:
@@ -123,7 +134,9 @@ ${transcript}`;
     });
     if (!response.ok) return '';
     const data = await response.json() as { choices: { message: { content: string } }[] };
-    return data.choices?.[0]?.message?.content || '';
+    const summary = data.choices?.[0]?.message?.content || '';
+    await setCachedSummary(transcript, summaryMode, summary);
+    return summary;
   } catch {
     return '';
   }
@@ -138,34 +151,24 @@ export const analyzeTranscriptWithGroq = async (transcript: string): Promise<Gro
 
   const model = process.env.LLM_MODEL || DEFAULT_MODEL;
 
-  const prompt = `${TASK_EXTRACTION_PROMPT}
-
-Analyze this meeting transcript and produce structured output:
-
-${transcript}`;
-
-  const summaryPrompt = `${MEETING_SUMMARY_PROMPT}
-
-Transcript:
-
-${transcript}`;
-
-  const minutesPrompt = `${MEETING_MINUTES_PROMPT}
-
-Transcript:
-
-${transcript}`;
+  // ── Cache: skip Groq entirely if we already analyzed this transcript ──
+  const cachedAnalysis = await getCachedAnalysis(transcript);
+  if (cachedAnalysis !== null) {
+    try {
+      const parsed = JSON.parse(cachedAnalysis);
+      return parsed as GroqAnalysisResult;
+    } catch {
+      // fall through and re-run
+    }
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GROQ_FETCH_TIMEOUT_MS);
 
-  let content: string;
-  let fullSummary = '';
-  let minutesContent = '';
-
-  // Run task extraction, summary, and minutes generation in parallel
-  const [taskResponse, summaryResponse, minutesResponse] = await Promise.all([
-    fetch(`${GROQ_API_BASE}/chat/completions`, {
+  try {
+    // Single Groq call that returns everything: tasks, summary, minutes,
+    // sentiment, key points, decisions, open questions — in one JSON object.
+    const response = await fetch(`${GROQ_API_BASE}/chat/completions`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -174,133 +177,58 @@ ${transcript}`;
       body: JSON.stringify({
         model,
         messages: [
-          { role: 'system', content: 'You are an expert meeting analyst that produces structured JSON output.' },
-          { role: 'user', content: prompt },
+          { role: 'system', content: 'You are an expert meeting analyst. Analyze the transcript and output a single JSON object with exactly these keys: fullSummary (string), minutesContent (string in Markdown with ## headings and - bullet points), executiveSummary (string), keyPoints (string[]), decisions (string[]), openQuestions (string[]), sentiment (one of "positive","neutral","negative"), tasks (array of {title, description?, assignee?, dueDate?, priority?, status?, tags?[]}). Do not include any text outside the JSON object.' },
+          { role: 'user', content: `Analyze this meeting transcript and produce structured output:\n\n${transcript}` },
         ],
         temperature: 0.2,
         response_format: { type: 'json_object' },
       }),
       signal: controller.signal,
-    }),
-    fetch(`${GROQ_API_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: 'You are a SUMMARY writer. Your ONLY task is to write a SHORT meeting summary. Output a Meeting Snapshot and 4-6 sentence Summary in Markdown. Do NOT generate minutes. Do NOT use ## section headings. Do NOT use bullet points. Write a short prose paragraph.' },
-          { role: 'user', content: summaryPrompt },
-        ],
-        temperature: 0.3,
-      }),
-      signal: controller.signal,
-    }),
-    fetch(`${GROQ_API_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: 'You are a MINUTES writer. Your ONLY task is to write structured meeting minutes (MoM). Output a full document with ## section headings and bullet points. Do NOT write a summary. Do NOT write prose paragraphs. Do NOT skip sections. Include ALL: Executive Summary, Meeting Details, Agenda, Attendees, Key Discussion Points, Decisions Made, Tasks, Next Steps, Conclusion.' },
-          { role: 'user', content: minutesPrompt },
-        ],
-        temperature: 0.3,
-        max_tokens: 4096,
-      }),
-      signal: controller.signal,
-    }),
-  ]);
+    });
 
-  try {
-
-    // Parse task extraction response
-    if (!taskResponse.ok) {
-      const body = await taskResponse.text().catch(() => '');
-      if (taskResponse.status === 429 || body.includes('rate_limit') || body.includes('quota')) {
+    if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      if (response.status === 429 || body.includes('rate_limit') || body.includes('quota')) {
         throw new AppError(429, `Groq LLM quota exceeded (${model}). Free tier allows ~200 requests/day. Try again later or check your plan at https://console.groq.com/usage.`);
       }
-      throw new AppError(502, `Groq LLM API error ${taskResponse.status}: ${body.slice(0, 500)}`);
-    }
-    const taskData = await taskResponse.json() as { choices: { message: { content: string } }[] };
-    content = taskData.choices?.[0]?.message?.content || '';
-
-    // Parse summary response
-    if (summaryResponse.ok) {
-      const summaryData = await summaryResponse.json() as { choices: { message: { content: string } }[] };
-      fullSummary = summaryData.choices?.[0]?.message?.content || '';
+      throw new AppError(502, `Groq LLM API error ${response.status}: ${body.slice(0, 500)}`);
     }
 
-    // Parse minutes response
-    if (minutesResponse.ok) {
-      const minutesData = await minutesResponse.json() as { choices: { message: { content: string } }[] };
-      minutesContent = minutesData.choices?.[0]?.message?.content || '';
-      console.log('[analyzeTranscript] minutesContent length:', minutesContent.length, '| starts with:', minutesContent.slice(0, 100));
-    } else {
-      console.log('[analyzeTranscript] minutesResponse NOT ok:', minutesResponse.status);
+    const data = await response.json() as { choices: { message: { content: string } }[] };
+    const content = data.choices?.[0]?.message?.content || '';
+
+    if (!content || content.trim().length === 0) {
+      return fallbackFromTranscript(transcript);
     }
 
-    // Retry if minutes output lacks structure (no ## headers OR no bullet points)
-    const hasSections = minutesContent.includes('## ');
-    const hasBullets = minutesContent.includes('- ');
-    if (minutesContent && (!hasSections || !hasBullets)) {
-      console.log('[analyzeTranscript] minutes lacks structure (sections:', hasSections, 'bullets:', hasBullets, '), retrying...');
-      const retrySystemMsg = 'You are a MINUTES writer. Your ONLY job is to output a structured MoM document in Markdown. Output EVERY section below with a ## heading, followed by bullet points (- ) under each. NO prose paragraphs. NO flowing text. EVERY line under a heading MUST start with "- ".';
-      const retryPrompt = `Write structured meeting minutes (MoM) for this transcript. Follow these rules STRICTLY:
+    const parsed = parseJsonResponse(content) || fallbackFromTranscript(transcript);
 
-1. Start each section with ## heading
-2. Every line under a heading MUST be a bullet point starting with "- "
-3. NO paragraphs, NO flowing text, NO multi-sentence blocks
-4. Include ALL sections: Executive Summary, Meeting Details, Agenda, Attendees, Key Discussion Points, Decisions Made, Tasks, Next Steps, Conclusion
+    const result: GroqAnalysisResult = {
+      fullSummary: parsed.fullSummary || parsed.executiveSummary || '',
+      minutesContent: parsed.minutesContent || parsed.executiveSummary || '',
+      executiveSummary: parsed.executiveSummary || '',
+      keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints.filter(Boolean) : [],
+      decisions: Array.isArray(parsed.decisions) ? parsed.decisions.filter(Boolean) : [],
+      openQuestions: Array.isArray(parsed.openQuestions) ? parsed.openQuestions.filter(Boolean) : [],
+      sentiment:
+        parsed.sentiment === 'positive' || parsed.sentiment === 'neutral' || parsed.sentiment === 'negative'
+          ? parsed.sentiment
+          : 'neutral',
+      tasks: Array.isArray(parsed.tasks)
+        ? parsed.tasks.map((task) => ({
+            title: task.title || 'Untitled task',
+            description: task.description,
+            assignee: task.assignee,
+            dueDate: task.dueDate,
+            priority: normalizePriority(task.priority),
+            status: normalizeStatus(task.status),
+            tags: Array.isArray(task.tags) ? task.tags.filter(Boolean) : [],
+          }))
+        : [],
+    };
 
-Example of correct output:
-## Executive Summary
-- The team discussed sprint progress
-- Authentication API identified as key dependency
-- Next meeting scheduled for Friday
-
-## Decisions Made
-- Notification system deferred to Sprint 6
-- Role-based access rules clarified
-
-Transcript:
-${transcript}`;
-      try {
-        const retryResponse = await fetch(`${GROQ_API_BASE}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: 'system', content: retrySystemMsg },
-              { role: 'user', content: retryPrompt },
-            ],
-            temperature: 0.2,
-            max_tokens: 4096,
-          }),
-        });
-        if (retryResponse.ok) {
-          const retryData = await retryResponse.json() as { choices: { message: { content: string } }[] };
-          const retryContent = retryData.choices?.[0]?.message?.content || '';
-          if (retryContent.includes('## ') && retryContent.includes('- ')) {
-            minutesContent = retryContent;
-            console.log('[analyzeTranscript] retry succeeded, minutes length:', minutesContent.length);
-          } else {
-            console.log('[analyzeTranscript] retry still lacks structure, keeping original');
-          }
-        }
-      } catch (retryErr) {
-        console.log('[analyzeTranscript] retry failed:', retryErr);
-      }
-    }
+    await setCachedAnalysis(transcript, JSON.stringify(result));
+    return result;
   } catch (error: any) {
     if (error instanceof AppError) throw error;
     if (error?.message?.includes('AbortError') || error?.name === 'AbortError') {
@@ -312,39 +240,4 @@ ${transcript}`;
   } finally {
     clearTimeout(timeoutId);
   }
-
-  if (!content || content.trim().length === 0) {
-    return fallbackFromTranscript(transcript);
-  }
-
-  const parsed = parseJsonResponse(content) || fallbackFromTranscript(transcript);
-
-  // Use the full markdown summary if available, otherwise fall back to executiveSummary
-  if (!fullSummary && parsed.executiveSummary) {
-    fullSummary = parsed.executiveSummary;
-  }
-
-  return {
-    fullSummary: fullSummary || parsed.executiveSummary || '',
-    minutesContent: minutesContent || parsed.executiveSummary || '',
-    executiveSummary: parsed.executiveSummary || '',
-    keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints.filter(Boolean) : [],
-    decisions: Array.isArray(parsed.decisions) ? parsed.decisions.filter(Boolean) : [],
-    openQuestions: Array.isArray(parsed.openQuestions) ? parsed.openQuestions.filter(Boolean) : [],
-    sentiment:
-      parsed.sentiment === 'positive' || parsed.sentiment === 'neutral' || parsed.sentiment === 'negative'
-        ? parsed.sentiment
-        : 'neutral',
-    tasks: Array.isArray(parsed.tasks)
-      ? parsed.tasks.map((task) => ({
-          title: task.title || 'Untitled task',
-          description: task.description,
-          assignee: task.assignee,
-          dueDate: task.dueDate,
-          priority: normalizePriority(task.priority),
-          status: normalizeStatus(task.status),
-          tags: Array.isArray(task.tags) ? task.tags.filter(Boolean) : [],
-        }))
-      : [],
-  };
 };

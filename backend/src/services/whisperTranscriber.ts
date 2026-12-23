@@ -1,5 +1,11 @@
 import { AppError } from '../lib/errors';
 import { TRANSCRIPT_FORMATTING_PROMPT } from '../prompts';
+import {
+  getCachedTranscription,
+  setCachedTranscription,
+  getCachedFormattedTranscript,
+  setCachedFormattedTranscript,
+} from '../lib/llmCache';
 
 // Whisper API hard limit is 25 MB.
 export const WHISPER_MAX_BYTES = 25 * 1024 * 1024;
@@ -41,6 +47,10 @@ export const transcribeWithWhisper = async (
     );
   }
 
+  // ── Cache: skip Whisper if we already transcribed this exact file ──
+  const cached = await getCachedTranscription(fileBuffer);
+  if (cached) return cached;
+
   const ext = originalname.split('.').pop()?.toLowerCase() ?? 'mp3';
   const contentType = SUPPORTED_AUDIO_TYPES[ext] ?? mimeType ?? 'audio/mpeg';
 
@@ -73,7 +83,9 @@ export const transcribeWithWhisper = async (
     throw new AppError(502, `Groq Whisper API error ${response.status}: ${text}`);
   }
 
-  return text.trim();
+  const transcript = text.trim();
+  await setCachedTranscription(fileBuffer, transcript);
+  return transcript;
 };
 
 const GROQ_API_BASE = 'https://api.groq.com/openai/v1';
@@ -92,6 +104,10 @@ export const formatTranscript = async (rawTranscript: string): Promise<string> =
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 60_000);
+
+  // ── Cache: skip re-formatting if we already formatted this raw transcript ──
+  const cachedFormatted = await getCachedFormattedTranscript(rawTranscript);
+  if (cachedFormatted) return cachedFormatted;
 
   try {
     const response = await fetch(`${GROQ_API_BASE}/chat/completions`, {
@@ -119,7 +135,9 @@ export const formatTranscript = async (rawTranscript: string): Promise<string> =
     const data = await response.json() as { choices: { message: { content: string } }[] };
     const formatted = data.choices?.[0]?.message?.content?.trim();
 
-    return formatted || rawTranscript;
+    const result = formatted || rawTranscript;
+    await setCachedFormattedTranscript(rawTranscript, result);
+    return result;
   } catch {
     console.warn('Transcript formatting failed, using raw transcript');
     return rawTranscript;
