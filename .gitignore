@@ -83,6 +83,15 @@ Desktop.ini
 # ─── Miscellaneous ───────────────────────────────────────────────────────────
 ai-system/
 
-# ─── AI Agent Skills (internal use only) ─────────────────────────────────────
+# ─── AI Agent Skills / Tooling (local only) ──────────────────────────────────
 .claude/
 .specify/
+.impeccable/
+**/.impeccable/
+.mcp.json
+
+# ─── Profiler / debug artifacts ───────────────────────────────────────────────
+backend/.fast/
+*.cpuprofile
+.hallmark/
+**/.hallmark/
