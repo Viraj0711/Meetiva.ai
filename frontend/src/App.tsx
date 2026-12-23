@@ -5,7 +5,7 @@ import { store } from '@/store';
 import { AppRouter } from '@/router';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import ThemeProvider from '@/components/ThemeProvider';
-import ToastContainer from '@/components/ui/ToastContainer';
+import { ToastProvider } from '@/components/ToastProvider';
 import { authService } from '@/services';
 import { loginSuccess } from '@/store/slices/authSlice';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
@@ -72,8 +72,9 @@ const App: React.FC = () => {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <AuthInitializer>
-              <AppRouter />
-              <ToastContainer />
+              <ToastProvider>
+                <AppRouter />
+              </ToastProvider>
             </AuthInitializer>
           </ThemeProvider>
         </QueryClientProvider>

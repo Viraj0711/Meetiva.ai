@@ -1,59 +1,105 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Toast as ToastType } from '@/types';
-import { useAppDispatch } from '@/store/hooks';
-import { removeToast } from '@/store/slices/uiSlice';
+import React from 'react';
+import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 
-interface ToastProps extends ToastType {
-  onClose?: () => void;
+type ToastType = 'default' | 'success' | 'warning' | 'destructive' | 'info';
+
+const typeStyles: Record<ToastType, { bg: string; border: string; icon: React.ReactNode; text: string }> = {
+  default: {
+    bg: 'bg-card',
+    border: 'border-border',
+    icon: <Info className="text-primary" />,
+    text: 'text-foreground',
+  },
+  success: {
+    bg: 'bg-success/5',
+    border: 'border-success/30',
+    icon: <CheckCircle className="text-success" />,
+    text: 'text-success',
+  },
+  warning: {
+    bg: 'bg-warning/5',
+    border: 'border-warning/30',
+    icon: <AlertTriangle className="text-warning" />,
+    text: 'text-warning',
+  },
+  destructive: {
+    bg: 'bg-destructive/5',
+    border: 'border-destructive/30',
+    icon: <AlertCircle className="text-destructive" />,
+    text: 'text-destructive',
+  },
+  info: {
+    bg: 'bg-accent/5',
+    border: 'border-accent/30',
+    icon: <Info className="text-accent" />,
+    text: 'text-accent',
+  },
+};
+
+export interface ToastProps {
+  id: string;
+  title?: string;
+  description?: string;
+  type?: ToastType;
+  duration?: number;
+  onClose: (id: string) => void;
+  action?: React.ReactNode;
 }
 
-const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 5000, onClose }) => {
-  const dispatch = useAppDispatch();
+export const Toast: React.FC<ToastProps> = ({
+  id,
+  title,
+  description,
+  type = 'default',
+  duration = 5000,
+  onClose,
+  action,
+}) => {
+  const [isVisible, setIsVisible] = React.useState(true);
+  const { bg, border, icon, text } = typeStyles[type];
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      dispatch(removeToast(id));
-      onClose?.();
-    }, duration);
+  React.useEffect(() => {
+    if (duration > 0) {
+      const timer = setTimeout(() => {
+        setIsVisible(false);
+        setTimeout(() => onClose(id), 200);
+      }, duration);
+      return () => clearTimeout(timer);
+    }
+  }, [id, duration, onClose]);
 
-    return () => clearTimeout(timer);
-  }, [id, duration, dispatch, onClose]);
-
-  const handleClose = () => {
-    dispatch(removeToast(id));
-    onClose?.();
-  };
-
-  const typeAccent = {
-    success: 'bg-[linear-gradient(90deg,#10b981,#34d399)]',
-    error: 'bg-[linear-gradient(90deg,#ef4444,#f97316)]',
-    warning: 'bg-[linear-gradient(90deg,#f59e0b,#f97316)]',
-    info: 'bg-[linear-gradient(90deg,var(--accent-hex),var(--accent-2-hex))]',
-  };
+  if (!isVisible) return null;
 
   return (
     <div
-      className={cn(
-        'pointer-events-auto flex w-full max-w-md items-center rounded-2xl border-[rgba(255,255,255,0.04)] p-4 shadow-[0_20px_60px_rgba(2,6,23,0.6)] animate-in slide-in-from-top-5 bg-[rgba(15,23,32,0.9)]',
-        typeAccent[type]
-      )}
+      className={`
+        flex items-start gap-3 p-4 rounded-xl border shadow-elevation-3
+        animate-slide-up
+        ${bg} ${border} ${text}
+      `}
       role="alert"
       aria-live="polite"
     >
-      <div className="flex-1 text-sm font-medium text-white">{message}</div>
+      <div className="flex-shrink-0 mt-0.5">{icon}</div>
+      <div className="flex-1 min-w-0">
+        {title && <h4 className="font-semibold text-sm">{title}</h4>}
+        {description && <p className="text-sm mt-0.5 opacity-90">{description}</p>}
+        {action && <div className="mt-3">{action}</div>}
+      </div>
       <button
-        onClick={handleClose}
-        className="ml-4 inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.05)] focus:outline-none focus:ring-2 focus:ring-[rgba(91,63,214,0.12)]"
-        aria-label="Close"
+        onClick={() => {
+          setIsVisible(false);
+          setTimeout(() => onClose(id), 200);
+        }}
+        className="flex-shrink-0 p-1 rounded-lg hover:bg-black/5 transition-colors"
+        aria-label="Dismiss"
       >
-        <X className="h-4 w-4 text-white" />
+        <X size={16} className="opacity-50 hover:opacity-100" />
       </button>
     </div>
   );
 };
 
+Toast.displayName = 'Toast';
+
 export default Toast;
-
-

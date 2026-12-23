@@ -142,7 +142,7 @@ const ResetPassword: React.FC = () => {
 
           <form onSubmit={requestForm.handleSubmit(handleRequestSubmit)} className="space-y-5">
             <div>
-              <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Email address</label>
+              <label htmlFor="reset-email" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Email address</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64607A]" />
                 <Input
@@ -213,9 +213,9 @@ const ResetPassword: React.FC = () => {
           <input type="hidden" {...resetForm.register('token')} />
 
           <div>
-            <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">New password</label>
+            <label htmlFor="new-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">New password</label>
             <PasswordInput
-              icon={Lock}
+              icon={<Lock size={18} />}
               id="new-password"
               error={resetForm.formState.errors.password?.message}
               placeholder="Minimum 8 characters"
@@ -225,9 +225,9 @@ const ResetPassword: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Confirm new password</label>
+            <label htmlFor="confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Confirm new password</label>
             <PasswordInput
-              icon={Lock}
+              icon={<Lock size={18} />}
               id="confirm-password"
               error={resetForm.formState.errors.confirmPassword?.message}
               placeholder="Repeat your password"

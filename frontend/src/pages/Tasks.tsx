@@ -221,11 +221,12 @@ const Tasks: React.FC = () => {
         <div className="space-y-6">
           <ConfirmDialog
         isOpen={showCompleteDialog}
+        onOpenChange={(open) => setShowCompleteDialog(open)}
         title="Mark Task as Complete?"
-        message="Are you sure you want to mark this task as completed? This action can be undone from the completed tasks section."
+        description="Are you sure you want to mark this task as completed? This action can be undone from the completed tasks section."
         confirmText="Mark Complete"
         cancelText="Cancel"
-        variant="info"
+        variant="default"
         onConfirm={confirmCompleteTask}
         onCancel={() => {
           setShowCompleteDialog(false);
@@ -259,10 +260,11 @@ const Tasks: React.FC = () => {
 
               {/* Meeting selector */}
               <div>
-                <label className="block text-sm font-medium text-[#1D1B22] mb-1.5">
+                <label htmlFor="task-meeting" className="block text-sm font-medium text-[#1D1B22] mb-1.5">
                   Meeting <span className="text-red-500">*</span>
                 </label>
                 <select
+                  id="task-meeting"
                   className="w-full rounded-xl border border-[#E4E0F5] bg-white pl-4 pr-8 py-2.5 text-sm text-[#1D1B22] outline-none transition-all focus:border-[#5B3FD6] focus:ring-2 focus:ring-[#5B3FD6]/20 appearance-none cursor-pointer"
                   style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}
                   value={createForm.meetingId}
@@ -278,10 +280,11 @@ const Tasks: React.FC = () => {
 
               {/* Title */}
               <div>
-                <label className="block text-sm font-medium text-[#1D1B22] mb-1.5">
+                <label htmlFor="task-title" className="block text-sm font-medium text-[#1D1B22] mb-1.5">
                   Title <span className="text-red-500">*</span>
                 </label>
                 <Input
+                  id="task-title"
                   value={createForm.title}
                   onChange={(e) => handleCreateFormChange('title', e.target.value)}
                   placeholder="What needs to be done?"
@@ -291,8 +294,9 @@ const Tasks: React.FC = () => {
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-medium text-[#1D1B22] mb-1.5">Description</label>
+                <label htmlFor="task-description" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Description</label>
                 <textarea
+                  id="task-description"
                   className="w-full min-h-[80px] rounded-xl border border-[#E4E0F5] bg-white px-4 py-2.5 text-sm text-[#1D1B22] outline-none transition-all focus:border-[#5B3FD6] focus:ring-2 focus:ring-[#5B3FD6]/20 resize-none placeholder:text-[#64607A]"
                   value={createForm.description}
                   onChange={(e) => handleCreateFormChange('description', e.target.value)}
@@ -304,8 +308,9 @@ const Tasks: React.FC = () => {
               {/* Assignee + Due Date */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-[#1D1B22] mb-1.5">Assignee</label>
+                  <label htmlFor="task-assignee" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Assignee</label>
                   <Input
+                    id="task-assignee"
                     value={createForm.assignee}
                     onChange={(e) => handleCreateFormChange('assignee', e.target.value)}
                     placeholder="Person responsible"
@@ -313,8 +318,9 @@ const Tasks: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#1D1B22] mb-1.5">Due Date</label>
+                  <label htmlFor="task-due-date" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Due Date</label>
                   <Input
+                    id="task-due-date"
                     type="date"
                     value={createForm.dueDate}
                     onChange={(e) => handleCreateFormChange('dueDate', e.target.value)}
@@ -325,8 +331,9 @@ const Tasks: React.FC = () => {
 
               {/* Priority */}
               <div>
-                <label className="block text-sm font-medium text-[#1D1B22] mb-1.5">Priority</label>
+                <label htmlFor="task-priority" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Priority</label>
                 <select
+                  id="task-priority"
                   className="w-full rounded-xl border border-[#E4E0F5] bg-white pl-4 pr-8 py-2.5 text-sm text-[#1D1B22] outline-none transition-all focus:border-[#5B3FD6] focus:ring-2 focus:ring-[#5B3FD6]/20 appearance-none cursor-pointer"
                   style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}
                   value={createForm.priority}

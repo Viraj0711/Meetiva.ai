@@ -192,9 +192,11 @@ const Upload: React.FC = () => {
   return (
     <div className="h-full flex flex-col min-h-0" style={MESH_BG}>
       <div className="max-w-5xl mx-auto w-full p-7 pb-0 flex flex-col min-h-0">
-        <ConfirmDialog isOpen={showCancelDialog} title="Cancel Upload?"
-          message="Upload is in progress. Are you sure you want to cancel? All progress will be lost."
-          confirmText="Yes, Cancel" cancelText="Continue Upload" variant="warning"
+        <ConfirmDialog isOpen={showCancelDialog}
+          onOpenChange={(open) => setShowCancelDialog(open)}
+          title="Cancel Upload?"
+          description="Upload is in progress. Are you sure you want to cancel? All progress will be lost."
+          confirmText="Yes, Cancel" cancelText="Continue Upload" variant="default"
           onConfirm={clearFile} onCancel={() => setShowCancelDialog(false)} />
 
         <div className="mb-4">
@@ -207,8 +209,9 @@ const Upload: React.FC = () => {
           <div className="lg:w-3/5 space-y-4">
             {/* Meeting title */}
             <div className="bg-white rounded-2xl border border-[#E4E0F5] p-5" style={{ boxShadow: CARD_SHADOW }}>
-              <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Meeting title</label>
+              <label htmlFor="upload-meeting-title" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Meeting title</label>
               <Input
+                id="upload-meeting-title"
                 placeholder="e.g. Q3 Planning Session, Engineering Standup"
                 value={meetingTitle}
                 onChange={(e) => setMeetingTitle(e.target.value)}

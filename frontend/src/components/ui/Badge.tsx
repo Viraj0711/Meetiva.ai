@@ -1,56 +1,44 @@
 import React from 'react';
 
-type BadgeColor = 'purple' | 'rose' | 'amber' | 'green' | 'gray';
+type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' | 'accent';
 
-const colorMap: Record<BadgeColor, string> = {
-  purple: 'bg-[#5B3FD6]/10 text-[#5B3FD6]',
-  rose: 'bg-[#F472B6]/12 text-[#C4177E]',
-  amber: 'bg-[#F4B183]/20 text-[#9A6130]',
-  green: 'bg-emerald-50 text-emerald-700',
-  gray: 'bg-[#EDE9FF] text-[#64607A]',
+const variantStyles: Record<BadgeVariant, string> = {
+  default: 'bg-primary/10 text-primary border border-primary/20',
+  secondary: 'bg-secondary/10 text-secondary border border-secondary/20',
+  destructive: 'bg-destructive/10 text-destructive border border-destructive/20',
+  outline: 'bg-transparent text-foreground border border-border',
+  success: 'bg-success/10 text-success border border-success/20',
+  warning: 'bg-warning/10 text-warning border border-warning/20',
+  accent: 'bg-accent/10 text-accent border border-accent/20',
 };
 
-interface BadgeProps {
-  children: React.ReactNode;
-  color?: BadgeColor;
-  variant?: string;
-  className?: string;
+interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
+  size?: 'sm' | 'md';
 }
 
-const statusColorMap: Record<string, BadgeColor> = {
-  completed: 'green',
-  'in-progress': 'purple',
-  pending: 'amber',
-  cancelled: 'gray',
-  live: 'green',
-  high: 'rose',
-  medium: 'amber',
-  low: 'gray',
-};
+export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
+  ({ className = '', variant = 'default', size = 'md', children, ...props }, ref) => {
+    const sizeClasses = {
+      sm: 'px-2 py-0.5 text-[10px]',
+      md: 'px-2.5 py-1 text-xs',
+    };
 
-export const Badge: React.FC<BadgeProps> = ({ children, color, variant, className = '' }) => {
-  const resolved = color || (variant ? (statusColorMap[variant] || 'purple') : 'purple');
-  return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide ${colorMap[resolved]} ${className}`}>
-      {children}
-    </span>
-  );
-};
+    return (
+      <span
+        ref={ref}
+        className={`
+          inline-flex items-center font-semibold rounded-full border
+          ${variantStyles[variant]}
+          ${sizeClasses[size]}
+          ${className}
+        `}
+        {...props}
+      >
+        {children}
+      </span>
+    );
+  }
+);
 
-type StatusType = 'completed' | 'in-progress' | 'pending' | 'live';
-
-const statusMap: Record<StatusType, { label: string; cls: string }> = {
-  completed: { label: 'Completed', cls: 'bg-emerald-50 text-emerald-700' },
-  'in-progress': { label: 'In Progress', cls: 'bg-[#5B3FD6]/10 text-[#5B3FD6]' },
-  pending: { label: 'Pending', cls: 'bg-[#EDE9FF] text-[#64607A]' },
-  live: { label: '● Live', cls: 'bg-emerald-50 text-emerald-600' },
-};
-
-export const StatusBadge: React.FC<{ status: StatusType }> = ({ status }) => {
-  const map = statusMap[status];
-  return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${map.cls}`}>
-      {map.label}
-    </span>
-  );
-};
+Badge.displayName = 'Badge';

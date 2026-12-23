@@ -134,23 +134,23 @@ const VerifyEmail: React.FC = () => {
           </p>
         </div>
 
-        <div className="space-y-5">
+        <form onSubmit={(e) => { e.preventDefault(); handleVerify(); }} className="space-y-5">
           <div>
-            <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Verification code</label>
+            <label htmlFor="verify-code" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Verification code</label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: '#9CA3AF' }} />
               <Input
+                id="verify-code"
                 placeholder="000000"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
                 className="text-center text-lg tracking-[0.3em] font-mono pl-11"
                 maxLength={6}
               />
             </div>
           </div>
 
-          <button onClick={handleVerify} disabled={otp.length !== 6 || verifyOtp.isPending}
+          <button type="submit" disabled={otp.length !== 6 || verifyOtp.isPending}
             className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: '0 8px 28px rgba(91,63,214,0.38)' }}>
             {verifyOtp.isPending ? 'Verifying...' : 'Verify email'} <ArrowRight size={15} />
@@ -163,7 +163,7 @@ const VerifyEmail: React.FC = () => {
               {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
             </button>
           </div>
-        </div>
+        </form>
 
         <p className="mt-7 text-center text-sm text-[#64607A]">
           Wrong email?{' '}

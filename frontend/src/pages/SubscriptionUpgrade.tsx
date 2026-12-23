@@ -121,11 +121,12 @@ const SubscriptionUpgrade: React.FC = () => {
       )}
       <ConfirmDialog
         isOpen={showConfirm}
+        onOpenChange={(open) => setShowConfirm(open)}
         title="Upgrade to Team?"
-        message="This will upgrade your account to the Team tier, giving you unlimited meetings, team collaboration, and calendar sync. This action cannot be undone automatically."
+        description="This will upgrade your account to the Team tier, giving you unlimited meetings, team collaboration, and calendar sync. This action cannot be undone automatically."
         confirmText="Yes, upgrade to Team"
         cancelText="Cancel"
-        variant="info"
+        variant="default"
         onConfirm={handleConfirmUpgrade}
         onCancel={() => setShowConfirm(false)}
       />        <motion.div
