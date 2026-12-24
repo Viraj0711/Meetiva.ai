@@ -89,6 +89,7 @@ ai-system/
 .impeccable/
 **/.impeccable/
 .mcp.json
+opencode.json
 
 # ─── Profiler / debug artifacts ───────────────────────────────────────────────
 backend/.fast/
