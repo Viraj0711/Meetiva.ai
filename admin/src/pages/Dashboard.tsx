@@ -1,4 +1,4 @@
-﻿import { useRef, useEffect, useState } from "react";
+﻿import { useRef, useEffect, useState, useMemo } from "react";
 import {
   Users, User, Users2, Video, HardDrive, Brain, Building2,
   ChevronDown, Plus, BarChart3, ScrollText, Shield, Settings,
@@ -10,7 +10,15 @@ import {
   AiUsageChart, StorageAreaChart,
 } from "@/components/charts";
 import { meetingsApi, teamsApi, notificationsApi, authApi, workspaceApi } from "@/lib/api";
+import { DateRangePicker } from "@/components/DateRangePicker";
 import type { Page } from "@/types";
+import {
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend,
+} from "recharts";
+import {
+  Group, Panel, Separator,
+} from "react-resizable-panels";
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -42,6 +50,9 @@ export default function Dashboard({ onNav }: { onNav: (p: Page) => void }) {
   const [workspace, setWorkspace] = useState<{
     teamSize: number; ongoingProjects: unknown[]; upcomingDeadlines: unknown[];
   } | null>(null);
+  const [dateRange, setDateRange] = useState<{
+    from: Date; to: Date;
+  } | undefined>(undefined);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -110,6 +121,24 @@ export default function Dashboard({ onNav }: { onNav: (p: Page) => void }) {
     label: t.month, users: t.count, meetings: Math.round(t.count * 0.4), ai: Math.round(t.count * 0.8),
   })) || [];
 
+  const filteredTrends = useMemo(() => {
+    if (!dateRange) return overviewData;
+    const { from, to } = dateRange;
+    return overviewData.filter((d, i) => {
+      const monthDate = new Date(`2024-${(i % 12) + 1}-01`);
+      return monthDate >= from && monthDate <= to;
+    });
+  }, [overviewData, dateRange]);
+
+  const chartData = useMemo(() => {
+    return filteredTrends.map((d) => ({
+      label: d.label,
+      users: d.users,
+      meetings: d.meetings,
+      ai: d.ai,
+    }));
+  }, [filteredTrends]);
+
   const ugData = meetingsStats?.trends?.slice(-6).map(t => ({
     label: t.month, individual: Math.round(t.count * 0.8), team: Math.round(t.count * 0.2),
   })) || [];
@@ -145,40 +174,43 @@ export default function Dashboard({ onNav }: { onNav: (p: Page) => void }) {
               {formatToday()} &mdash; Here&apos;s what&apos;s happening across your platform
             </p>
           </div>
+          <DateRangePicker onChange={setDateRange} />
         </div>
 
-        <div className="grid grid-cols-6 gap-4 mb-6">
-          {kpis.map((kpi) => {
-            const Icon = kpi.icon;
-            return (
-              <div key={kpi.label} className="rounded-2xl border p-4 transition-all hover:shadow-md" style={{ borderColor: "#E5F4F7", background: "white" }}>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${kpi.color}12` }}>
-                    <Icon size={18} style={{ color: kpi.color }} />
+        <Group orientation="horizontal" className="h-[70vh]">
+          <Panel defaultSize={75} minSize={40}>
+            <div className="grid grid-cols-6 gap-4 mb-6">
+              {kpis.map((kpi) => {
+                const Icon = kpi.icon;
+                return (
+                  <div key={kpi.label} className="rounded-2xl border p-4 transition-all hover:shadow-md" style={{ borderColor: "#E5F4F7", background: "white" }}>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${kpi.color}12` }}>
+                        <Icon size={18} style={{ color: kpi.color }} />
+                      </div>
+                      {kpi.change && (
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ color: "#10B981", background: "#10B98118" }}>
+                          {kpi.change}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-2xl font-bold mb-0.5" style={{ color: "#0F172A" }}>{kpi.value}</div>
+                    <div className="text-xs mb-3" style={{ color: "#94A3B8" }}>{kpi.label}</div>
+                    <DashSparkline data={kpi.spark} color={kpi.color} uid={kpi.label} />
                   </div>
-                  {kpi.change && (
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ color: "#10B981", background: "#10B98118" }}>
-                      {kpi.change}
-                    </span>
-                  )}
-                </div>
-                <div className="text-2xl font-bold mb-0.5" style={{ color: "#0F172A" }}>{kpi.value}</div>
-                <div className="text-xs mb-3" style={{ color: "#94A3B8" }}>{kpi.label}</div>
-                <DashSparkline data={kpi.spark} color={kpi.color} uid={kpi.label} />
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
 
-        <div className="grid grid-cols-12 gap-4 mb-6">
+            <div className="grid grid-cols-12 gap-4 mb-6">
           <div className="col-span-8 rounded-2xl border p-5" style={{ borderColor: "#E5F4F7", background: "white" }}>
             <div className="mb-4">
               <h2 className="text-base font-bold" style={{ color: "#0F172A" }}>Platform Overview</h2>
               <p className="text-xs mt-0.5" style={{ color: "#94A3B8" }}>Meeting trends over time</p>
             </div>
-            {overviewData.length > 0 ? (
+            {chartData.length > 0 ? (
               <>
-                <OverviewAreaChart data={overviewData} period="30D" />
+                <OverviewAreaChart data={chartData} period="30D" />
                 <div className="flex items-center gap-5 mt-3">
                   <div className="flex items-center gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: "#06B6D4" }} />
@@ -191,6 +223,26 @@ export default function Dashboard({ onNav }: { onNav: (p: Page) => void }) {
                   <div className="flex items-center gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: "#10B981" }} />
                     <span className="text-xs" style={{ color: "#94A3B8" }}>AI Requests</span>
+                  </div>
+                </div>
+                <div className="mt-5 rounded-2xl border p-5" style={{ borderColor: "#E5F4F7", background: "white" }}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-base font-bold" style={{ color: "#0F172A" }}>Meeting Trends (Recharts)</h2>
+                    <p className="text-xs" style={{ color: "#94A3B8" }}>Filtered by selected date range</p>
+                  </div>
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={chartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E5F4F7" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickMargin={8} />
+                        <YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickMargin={8} />
+                        <Tooltip cursor={{ strokeDasharray: "3 3" }} />
+                        <Legend />
+                        <Line type="monotone" dataKey="users" stroke="#06B6D4" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="meetings" stroke="#4F46E5" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="ai" stroke="#10B981" strokeWidth={2} dot={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
                   </div>
                 </div>
               </>
@@ -275,27 +327,31 @@ export default function Dashboard({ onNav }: { onNav: (p: Page) => void }) {
             )}
           </div>
         </div>
-
-        <div className="mb-8">
-          <h2 className="text-base font-bold mb-4" style={{ color: "#0F172A" }}>Quick Actions</h2>
-          <div className="grid grid-cols-4 gap-3">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <button key={action.label} onClick={() => onNav(action.nav)}
-                  className="flex items-center gap-3 p-4 rounded-2xl border transition-all hover:shadow-md group"
-                  style={{ borderColor: "#E5F4F7", background: "white" }}
-                >
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ background: `${action.color}12` }}>
-                    <Icon size={18} style={{ color: action.color }} />
-                  </div>
-                  <span className="text-sm font-semibold" style={{ color: "#0F172A" }}>{action.label}</span>
-                  <ArrowRight size={14} className="ml-auto transition-transform group-hover:translate-x-1" style={{ color: "#94A3B8" }} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          </Panel>
+          <Separator />
+          <Panel defaultSize={25} minSize={15}>
+            <div className="mb-8">
+              <h2 className="text-base font-bold mb-4" style={{ color: "#0F172A" }}>Quick Actions</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {quickActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button key={action.label} onClick={() => onNav(action.nav)}
+                      className="flex items-center gap-3 p-4 rounded-2xl border transition-all hover:shadow-md group"
+                      style={{ borderColor: "#E5F4F7", background: "white" }}
+                    >
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ background: `${action.color}12` }}>
+                        <Icon size={18} style={{ color: action.color }} />
+                      </div>
+                      <span className="text-sm font-semibold" style={{ color: "#0F172A" }}>{action.label}</span>
+                      <ArrowRight size={14} className="ml-auto transition-transform group-hover:translate-x-1" style={{ color: "#94A3B8" }} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </Panel>
+        </Group>
       </div>
     </div>
   );

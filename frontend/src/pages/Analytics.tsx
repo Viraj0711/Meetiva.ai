@@ -2,6 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { Meeting } from '@/types';
 import { useMeetings, useMeetingStats, useTasks } from '@/hooks/useMeetings';
 import { FileText, Clock, Check, Activity } from 'lucide-react';
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip,
+} from 'recharts';
+import { DayPicker } from 'react-day-picker';
+import 'react-day-picker/style.css';
+import { Group, Panel, Separator } from 'react-resizable-panels';
 
 const GRAD = '#5B3FD6';
 const GRAD2 = '#8B5CF6';
@@ -16,6 +23,7 @@ interface TeamActivity {
 const Analytics: React.FC = () => {
 
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
+  const [dateRange, setDateRange] = useState<{ from: Date; to: Date } | undefined>(undefined);
 
 
   const { data: meetingStats, isLoading: statsLoading } = useMeetingStats();
@@ -58,8 +66,6 @@ const Analytics: React.FC = () => {
     }
     return result;
   }, [meetings]);
-
-  const maxWeekCount = Math.max(...weekData.map(d => d.count), 1);
 
   // Team activity breakdown from topParticipants
   const teamActivity: TeamActivity[] = useMemo(() => {
@@ -106,6 +112,23 @@ const Analytics: React.FC = () => {
               <option value="quarter">Last Quarter</option>
               <option value="year">Last Year</option>
             </select>
+            <DayPicker
+              mode="range"
+              selected={dateRange}
+              onSelect={(sel) => setDateRange(sel as { from: Date; to: Date } | undefined)}
+              showOutsideDays
+              classNames={{
+                root: "border border-[#E4E0F5] rounded-xl shadow-sm bg-white",
+                month: "p-2",
+                week: "flex flex-wrap gap-1",
+                day: "w-7 h-7 rounded-lg flex items-center justify-center text-[10px] transition-colors cursor-pointer hover:bg-[#EDE9FF]",
+                selected: "bg-[#5B3FD6] text-white font-medium",
+                range_middle: "bg-[#5B3FD6]/10",
+                range_start: "bg-[#5B3FD6]/20 text-[#5B3FD6] font-medium",
+                range_end: "bg-[#5B3FD6]/20 text-[#5B3FD6] font-medium",
+                today: "font-semibold text-[#5B3FD6]",
+              }}
+            />
           </div>
         </div>
 
@@ -149,74 +172,70 @@ const Analytics: React.FC = () => {
           />
         </div>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-2 gap-4">
-          {/* Meetings This Week */}
-          <div className="bg-white rounded-2xl border border-[#E4E0F5] p-6">
-            <div className="mb-6">
-              <div className="text-sm font-bold text-[#1D1B22]">Meetings This Week</div>
-              <div className="text-xs text-[#64607A] mt-0.5">Daily meeting count</div>
-            </div>
-            <div className="flex items-end gap-2 h-32">
-              {weekData.map((d) => {
-                const pct = maxWeekCount > 0 ? d.count / maxWeekCount : 0;
-                return (
-                  <div key={d.day} className="flex-1 flex flex-col items-center justify-end gap-1">
-                    <span className="text-xs font-semibold text-[#1D1B22]">{d.count}</span>
-                    <div className="w-full rounded-t-md"
-                      style={{
-                        height: `${Math.max(pct * 100, d.count > 0 ? 8 : 2)}%`,
-                        background: `linear-gradient(180deg, ${GRAD2}, ${GRAD})`,
-                        minHeight: d.count > 0 ? 6 : 2,
-                      }} />
-                    <span className="text-[10px] text-[#64607A]">{d.day}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Task Completion Rate */}
-          <div className="bg-white rounded-2xl border border-[#E4E0F5] p-6">
-            <div className="text-sm font-bold text-[#1D1B22] mb-6">TASK COMPLETION RATE</div>
-            <div className="flex items-center gap-8">
-              <div className="relative w-32 h-32 flex-shrink-0">
-                <svg viewBox="0 0 100 100" className="transform -rotate-90">
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="#E4E0F5" strokeWidth="12" />
-                  <circle cx="50" cy="50" r="40" fill="none" stroke={GRAD} strokeWidth="12"
-                    strokeDasharray={`${(completionRate / 100) * 251.2} 251.2`}
-                    strokeLinecap="round" />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-2xl font-bold text-[#1D1B22]">{completionRate}%</span>
-                </div>
+        {/* Charts Row (Resizable Panels) */}
+        <Group orientation="horizontal" className="h-[400px]">
+          <Panel defaultSize={50} minSize={30}>
+            <div className="bg-white rounded-2xl border border-[#E4E0F5] p-6">
+              <div className="mb-6">
+                <div className="text-sm font-bold text-[#1D1B22]">Meetings This Week</div>
+                <div className="text-xs text-[#64607A] mt-0.5">Daily meeting count</div>
               </div>
-              <div className="space-y-3 flex-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <span className="text-sm text-[#64607A]">Completed</span>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={weekData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E4E0F5" vertical={false} />
+                    <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#64607A" }} axisLine={false} tickMargin={8} />
+                    <YAxis tick={{ fontSize: 11, fill: "#64607A" }} axisLine={false} tickMargin={8} />
+                    <Tooltip />
+                    <Bar dataKey="count" fill="#5B3FD6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </Panel>
+          <Separator />
+          <Panel defaultSize={50} minSize={30}>
+            <div className="bg-white rounded-2xl border border-[#E4E0F5] p-6">
+              <div className="text-sm font-bold text-[#1D1B22] mb-6">TASK COMPLETION RATE</div>
+              <div className="flex items-center gap-8">
+                <div className="relative w-32 h-32 flex-shrink-0">
+                  <svg viewBox="0 0 100 100" className="transform -rotate-90">
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="#E4E0F5" strokeWidth="12" />
+                    <circle cx="50" cy="50" r="40" fill="none" stroke={GRAD} strokeWidth="12"
+                      strokeDasharray={`${(completionRate / 100) * 251.2} 251.2`}
+                      strokeLinecap="round" />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-2xl font-bold text-[#1D1B22]">{completionRate}%</span>
                   </div>
-                  <span className="text-sm font-semibold text-[#1D1B22]">{completedActions}</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#5B3FD6]" />
-                    <span className="text-sm text-[#64607A]">In progress</span>
+                <div className="space-y-3 flex-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                      <span className="text-sm text-[#64607A]">Completed</span>
+                    </div>
+                    <span className="text-sm font-semibold text-[#1D1B22]">{completedActions}</span>
                   </div>
-                  <span className="text-sm font-semibold text-[#1D1B22]">{inProgressActions}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-pink-400" />
-                    <span className="text-sm text-[#64607A]">Overdue</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#5B3FD6]" />
+                      <span className="text-sm text-[#64607A]">In progress</span>
+                    </div>
+                    <span className="text-sm font-semibold text-[#1D1B22]">{inProgressActions}</span>
                   </div>
-                  <span className="text-sm font-semibold text-[#1D1B22]">{overdueActions}</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-pink-400" />
+                      <span className="text-sm text-[#64607A]">Overdue</span>
+                    </div>
+                    <span className="text-sm font-semibold text-[#1D1B22]">{overdueActions}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          </Panel>
+        </Group>
 
         {/* Team Activity Breakdown */}
         <div className="bg-white rounded-2xl border border-[#E4E0F5] p-6">
