@@ -481,17 +481,19 @@ const MeetingDetail: React.FC = () => {
           {editingItem && (
             <Card className="p-6 border-2 border-primary/30">
               <h3 className="text-lg font-bold mb-4">Edit Task</h3>
-              <div className="space-y-3">
+              <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }} className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Title</label>
+                  <label htmlFor="edit-task-title" className="block text-sm font-medium mb-1">Title</label>
                   <Input
+                    id="edit-task-title"
                     value={editForm.title}
                     onChange={(e) => handleEditFormChange('title', e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Description</label>
+                  <label htmlFor="edit-task-description" className="block text-sm font-medium mb-1">Description</label>
                   <textarea
+                    id="edit-task-description"
                     className="w-full px-3 py-2 border border-white/10 rounded-md bg-white/[0.04] text-white resize-none"
                     rows={2}
                     value={editForm.description}
@@ -500,15 +502,17 @@ const MeetingDetail: React.FC = () => {
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Assignee</label>
+                    <label htmlFor="edit-task-assignee" className="block text-sm font-medium mb-1">Assignee</label>
                     <Input
+                      id="edit-task-assignee"
                       value={editForm.assignee}
                       onChange={(e) => handleEditFormChange('assignee', e.target.value)}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">Due Date</label>
+                    <label htmlFor="edit-task-due-date" className="block text-sm font-medium mb-1">Due Date</label>
                     <Input
+                      id="edit-task-due-date"
                       type="date"
                       value={editForm.dueDate}
                       onChange={(e) => handleEditFormChange('dueDate', e.target.value)}
@@ -517,8 +521,9 @@ const MeetingDetail: React.FC = () => {
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Priority</label>
+                    <label htmlFor="edit-task-priority" className="block text-sm font-medium mb-1">Priority</label>
                     <select
+                      id="edit-task-priority"
                       className="w-full px-3 py-2 border border-white/10 rounded-md bg-white/[0.04] text-white"
                       value={editForm.priority}
                       onChange={(e) => handleEditFormChange('priority', e.target.value)}
@@ -530,8 +535,9 @@ const MeetingDetail: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">Status</label>
+                    <label htmlFor="edit-task-status" className="block text-sm font-medium mb-1">Status</label>
                     <select
+                      id="edit-task-status"
                       className="w-full px-3 py-2 border border-white/10 rounded-md bg-white/[0.04] text-white"
                       value={editForm.status}
                       onChange={(e) => handleEditFormChange('status', e.target.value)}
@@ -544,14 +550,14 @@ const MeetingDetail: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button variant="outline" size="sm" onClick={() => setEditingItem(null)}>
+                  <Button variant="outline" size="sm" type="button" onClick={() => setEditingItem(null)}>
                     Cancel
                   </Button>
-                  <Button size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
+                  <Button size="sm" type="submit" disabled={savingEdit}>
                     {savingEdit ? 'Saving...' : 'Save'}
                   </Button>
                 </div>
-              </div>
+              </form>
             </Card>
           )}
 

@@ -1,42 +1,51 @@
 import React from 'react';
 
-interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className'> {
-  icon?: React.ElementType;
-  className?: string;
+interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
   error?: string;
+  helperText?: string;
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
-  placeholder, type = 'text', value, onChange, onBlur, icon: Icon, className = '',
-  id, name, disabled, error, ...rest
-}, ref) => {
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ label, error, helperText, className = '', id, ...props }, ref) => {
+    const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
-  return (
-    <div className={`relative ${className}`}>
-      {Icon && (
-        <Icon size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64607A] pointer-events-none" />
-      )}
-      <input
-        id={id}
-        name={name}
-        ref={ref}
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        disabled={disabled}
-        onChange={onChange}
-        onBlur={onBlur}
-        {...rest}
-        className={`w-full bg-white border rounded-2xl py-3 pr-4 text-sm text-[#1D1B22] placeholder-[#64607A] outline-none transition-all duration-150
-          ${Icon ? 'pl-10' : 'pl-4'}
-          ${error ? 'border-red-400 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' : 'border-[#E4E0F5] focus:border-[#5B3FD6]/50 focus:ring-2 focus:ring-[#5B3FD6]/8'}
-          ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-      />
-      {error && (
-        <p className="mt-1 text-xs text-red-400">{error}</p>
-      )}
-    </div>
-  );
-});
+    return (
+      <div className="w-full">
+        {label && (
+          <label htmlFor={inputId} className="block text-sm font-medium text-foreground mb-1.5">
+            {label}
+          </label>
+        )}
+        <input
+          ref={ref}
+          id={inputId}
+          className={`
+            w-full h-10 px-3 bg-input border rounded-xl
+            text-foreground placeholder:text-muted-foreground
+            transition-all duration-150 ease-out
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
+            disabled:opacity-50 disabled:cursor-not-allowed
+            ${error ? 'border-destructive focus-visible:ring-destructive' : 'border-border hover:border-primary/50'}
+            ${className}
+          `}
+          aria-invalid={error ? 'true' : 'false'}
+          aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
+          {...props}
+        />
+        {error && (
+          <p id={`${inputId}-error`} className="mt-1.5 text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+        {helperText && !error && (
+          <p id={`${inputId}-helper`} className="mt-1.5 text-sm text-muted-foreground">
+            {helperText}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
 
 Input.displayName = 'Input';

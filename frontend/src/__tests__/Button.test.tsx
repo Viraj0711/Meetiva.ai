@@ -24,7 +24,7 @@ describe('Button Component', () => {
   it('applies variant classes', () => {
     render(<Button variant="destructive">Delete</Button>);
     const button = screen.getByText('Delete');
-    expect(button.getAttribute('class')).toContain('bg-[rgba(220,38,38,0.9)]');
+    expect(button.getAttribute('class')).toContain('bg-destructive text-destructive-foreground');
   });
 
   it('applies size classes', () => {

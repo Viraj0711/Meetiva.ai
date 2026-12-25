@@ -70,9 +70,9 @@ describe('LoginEnhanced Component', () => {
       </TestWrapper>
     );
 
-    // Email and password inputs should be present
-    expect(screen.getByPlaceholderText('you@company.com')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
+    // Email and password inputs should be present (queried by their accessible labels)
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
 
     // SSO button
     expect(screen.getByText('Continue with Google')).toBeInTheDocument();

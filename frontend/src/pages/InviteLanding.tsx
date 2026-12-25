@@ -227,12 +227,14 @@ const InviteLanding: React.FC = () => {
                 Create an account to accept this invite.
               </p>
 
-              {!invite?.email && (
+              <form onSubmit={(e) => { e.preventDefault(); handleRegisterAndAccept(); }} className="space-y-4">
+                {!invite?.email && (
                 <div className="mb-3">
-                  <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                  <label htmlFor="invite-email" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                     Email
                   </label>
                   <Input
+                    id="invite-email"
                     type="email"
                     placeholder="you@example.com"
                     value={email}
@@ -242,10 +244,11 @@ const InviteLanding: React.FC = () => {
               )}
 
               <div className="mb-3">
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="invite-name" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                   Full Name
                 </label>
                 <Input
+                  id="invite-name"
                   placeholder="Your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -253,10 +256,11 @@ const InviteLanding: React.FC = () => {
               </div>
 
               <div className="mb-3">
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="invite-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                   Password
                 </label>
                 <PasswordInput
+                  id="invite-password"
                   placeholder="Create password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -265,10 +269,11 @@ const InviteLanding: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="invite-confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                   Confirm Password
                 </label>
                 <PasswordInput
+                  id="invite-confirm-password"
                   placeholder="Repeat password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -283,13 +288,14 @@ const InviteLanding: React.FC = () => {
               )}
 
               <Button
-                onClick={handleRegisterAndAccept}
+                type="submit"
                 disabled={submitting}
                 className="w-full"
               >
                 {submitting ? 'Creating Account...' : 'Create Account & Join'}
                 <ArrowRight size={16} className="ml-2" />
               </Button>
+              </form>
 
               <p className="mt-4 text-center text-sm text-[#64607A]">
                 Already have an account?{' '}

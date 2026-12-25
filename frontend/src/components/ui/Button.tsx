@@ -1,116 +1,62 @@
 import React from 'react';
 
-const GRAD = '#5B3FD6';
-const GRAD2 = '#8B5CF6';
-
 type Size = 'sm' | 'md' | 'lg';
 
 const sizeMap: Record<Size, string> = {
-  sm: 'px-4 py-2.5 text-xs',
-  md: 'px-6 py-3 text-sm',
-  lg: 'px-8 py-4 text-base',
+  sm: 'px-3 py-1.5 text-xs h-8',
+  md: 'px-4 py-2 text-sm h-10',
+  lg: 'px-6 py-3 text-base h-12',
 };
 
-interface ButtonProps {
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
-  onClick?: () => void;
   size?: Size;
-  className?: string;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'outline' | 'default' | 'destructive';
-  type?: 'button' | 'submit';
-  disabled?: boolean;
+  variant?: 'default' | 'primary' | 'secondary' | 'ghost' | 'outline' | 'destructive' | 'link' | 'info' | 'warning';
   isLoading?: boolean;
-  title?: string;
 }
 
-export const Button: React.FC<ButtonProps> = ({
-  children, onClick, size = 'md', className = '', variant = 'primary', type = 'button', disabled, isLoading, title,
-}) => {
-  const content = (
-    <>
-      {isLoading && (
-        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-        </svg>
-      )}
-      {children}
-    </>
-  );
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ children, onClick, size = 'md', className = '', variant = 'primary', type = 'button', disabled, isLoading, title, ...props }, ref) => {
+    const content = (
+      <>
+        {isLoading && (
+          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+          </svg>
+        )}
+        {children}
+      </>
+    );
 
-  const common = 'inline-flex items-center gap-2 font-bold transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed rounded-2xl';
+    const baseClasses = 'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-  if (variant === 'destructive') {
+    const variants = {
+      default: 'bg-primary text-primary-foreground hover:bg-primary-hover/90 active:scale-[0.985] shadow-sm shadow-primary/20',
+      primary: 'bg-primary text-primary-foreground hover:bg-primary-hover/90 active:scale-[0.985] shadow-sm shadow-primary/20',
+      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary-muted active:scale-[0.985] border border-border',
+      ghost: 'text-foreground hover:bg-muted active:scale-[0.985]',
+      outline: 'border-2 border-primary text-primary bg-transparent hover:bg-primary-muted active:scale-[0.985]',
+      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:scale-[0.985] shadow-sm shadow-destructive/20',
+      link: 'text-primary underline-offset-2 hover:underline px-0 h-auto',
+      info: 'bg-accent text-accent-foreground hover:bg-accent-hover/90 active:scale-[0.985] shadow-sm shadow-accent/20',
+      warning: 'bg-warning text-warning-foreground hover:bg-warning/90 active:scale-[0.985] shadow-sm shadow-warning/20',
+    };
+
     return (
       <button
+        ref={ref}
         type={type}
         disabled={disabled || isLoading}
         onClick={isLoading ? undefined : onClick}
         title={title}
-        className={`${common} bg-[rgba(220,38,38,0.9)] text-white hover:opacity-90 active:scale-[0.985] ${sizeMap[size]} ${className}`}
+        className={`${baseClasses} ${variants[variant]} ${sizeMap[size]} ${className}`}
+        {...props}
       >
         {content}
       </button>
     );
   }
+);
 
-  if (variant === 'secondary') {
-    return (
-      <button
-        type={type}
-        disabled={disabled || isLoading}
-        onClick={isLoading ? undefined : onClick}
-        title={title}
-        className={`${common} bg-white border border-[#E4E0F5] hover:border-[#B8ACEC] active:scale-[0.985] ${sizeMap[size]} ${className}`}
-        style={{ color: GRAD }}
-        onMouseEnter={e => { if (!disabled && !isLoading) (e.currentTarget as HTMLElement).style.background = '#EDE9FF'; }}
-        onMouseLeave={e => { if (!disabled && !isLoading) (e.currentTarget as HTMLElement).style.background = 'white'; }}
-      >
-        {content}
-      </button>
-    );
-  }
-
-  if (variant === 'ghost') {
-    return (
-      <button
-        type={type}
-        disabled={disabled || isLoading}
-        onClick={isLoading ? undefined : onClick}
-        title={title}
-        className={`${common} px-4 py-2.5 rounded-xl text-sm font-medium text-[#64607A] hover:text-[#1D1B22] active:scale-[0.985] ${className}`}
-        onMouseEnter={e => { if (!disabled && !isLoading) (e.currentTarget as HTMLElement).style.background = '#EDE9FF'; }}
-        onMouseLeave={e => { if (!disabled && !isLoading) (e.currentTarget as HTMLElement).style.background = ''; }}
-      >
-        {content}
-      </button>
-    );
-  }
-
-  if (variant === 'outline') {
-    return (
-      <button
-        type={type}
-        disabled={disabled || isLoading}
-        onClick={isLoading ? undefined : onClick}
-        title={title}
-        className={`${common} bg-white border-2 border-[#5B3FD6] text-[#5B3FD6] hover:bg-[#5B3FD6] hover:text-white active:scale-[0.985] ${sizeMap[size]} ${className}`}
-      >
-        {content}
-      </button>
-    );
-  }
-
-  return (
-    <button
-      type={type}
-      disabled={disabled || isLoading}
-      onClick={isLoading ? undefined : onClick}
-      title={title}
-      className={`${common} text-white hover:opacity-90 hover:scale-[1.015] active:scale-[0.985] ${sizeMap[size]} ${className}`}
-      style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: `0 4px 16px rgba(91,63,214,0.35)` }}
-    >
-      {content}
-    </button>
-  );
-};
+Button.displayName = 'Button';

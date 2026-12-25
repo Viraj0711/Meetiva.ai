@@ -280,14 +280,16 @@ const Workspace: React.FC = () => {
                   disabled={!connection.connected || isCreatingEvent}
                   {...register('title')}
                 />
+                <label htmlFor="event-description" className="text-sm font-medium mb-1 block">Description</label>
                 <textarea
+                  id="event-description"
                   className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   placeholder="Description"
                   disabled={!connection.connected || isCreatingEvent}
                   {...register('description')}
                 />
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Appointment Time</label>
+                  <label htmlFor="event-time" className="text-sm font-medium">Appointment Time</label>
                   {eventErrors.startTime && (
                     <p className="text-xs text-red-400">{eventErrors.startTime.message}</p>
                   )}
@@ -307,6 +309,7 @@ const Workspace: React.FC = () => {
                   <input type="hidden" {...register('startTime')} />
                   <input type="hidden" {...register('endTime')} />
                   <input
+                    id="event-time"
                     ref={startTimeInputRef}
                     type="datetime-local"
                     className="sr-only"

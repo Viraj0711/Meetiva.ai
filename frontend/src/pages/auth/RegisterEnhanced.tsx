@@ -4,7 +4,6 @@ import { ChevronRight, ArrowRight, Check, Building2, User, ArrowLeft } from 'luc
 import { useRegister } from '@/hooks/useAuth';
 import { authService } from '@/services';
 import { Input } from '@/components/ui/Input';
-import { PasswordInput } from '@/components/ui/PasswordInput';
 import { toast } from 'sonner';
 import { apiClient } from '@/services/api.client';
 
@@ -170,29 +169,17 @@ const RegisterPage: React.FC = () => {
             </div>
             <p className="text-sm text-[#64607A] mb-7">Join thousands of teams that never miss a moment.</p>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Full name</label>
-                <Input placeholder="Jane Smith" value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
+            <form onSubmit={(e) => { e.preventDefault(); handleIndividualSubmit(); }} className="space-y-4">
+              <Input id="reg-name" label="Full name" placeholder="Jane Smith" value={name} onChange={(e) => setName(e.target.value)} />
 
-              <div>
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Email</label>
-                <Input placeholder="you@company.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
+              <Input id="reg-email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Password</label>
-                  <PasswordInput placeholder="Create" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Confirm</label>
-                  <PasswordInput placeholder="Repeat" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
-                </div>
+                <Input id="reg-password" label="Password" placeholder="Create" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+                <Input id="reg-confirm-password" label="Confirm" placeholder="Repeat" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
               </div>
 
-              <button onClick={handleIndividualSubmit} disabled={registerMutation.isPending}
+              <button type="submit" disabled={registerMutation.isPending}
                 className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: `0 8px 28px rgba(91,63,214,0.38)` }}>
                 {registerMutation.isPending ? 'Creating...' : 'Create free workspace'} <ArrowRight size={15} />
@@ -214,7 +201,7 @@ const RegisterPage: React.FC = () => {
                 <span className="rounded-full flex items-center justify-center text-[8px] font-black text-white flex-shrink-0" style={{ background: '#4285F4', width: 18, height: 18 }}>G</span>
                 Google
               </button>
-            </div>
+            </form>
           </>
         )}
 
@@ -228,18 +215,12 @@ const RegisterPage: React.FC = () => {
             </div>
             <p className="text-sm text-[#64607A] mb-7">Tell us about your organization. We'll set up your Enterprise workspace.</p>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Organization Name</label>
-                <Input placeholder="Acme Corp" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
-              </div>
+            <form onSubmit={(e) => { e.preventDefault(); handleOrganizationSubmit(); }} className="space-y-4">
+              <Input id="org-name" label="Organization Name" placeholder="Acme Corp" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
 
-              <div>
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Contact Email</label>
-                <Input placeholder="admin@acme.com" type="email" value={orgEmail} onChange={(e) => setOrgEmail(e.target.value)} />
-              </div>
+              <Input id="org-email" label="Contact Email" type="email" placeholder="admin@acme.com" value={orgEmail} onChange={(e) => setOrgEmail(e.target.value)} />
 
-              <button onClick={handleOrganizationSubmit}
+              <button type="submit"
                 className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98]"
                 style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: `0 8px 28px rgba(91,63,214,0.38)` }}>
                 Submit Request <ArrowRight size={15} />
@@ -248,7 +229,7 @@ const RegisterPage: React.FC = () => {
               <p className="text-center text-xs text-[#94A3B8]">
                 Our team will review your request and contact you with Admin credentials.
               </p>
-            </div>
+            </form>
           </>
         )}
 

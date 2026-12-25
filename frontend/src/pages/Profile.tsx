@@ -195,7 +195,7 @@ const Profile: React.FC = () => {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div>
-              <label className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-name" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                 <User className="w-3.5 h-3.5 text-[#64607A]" />
                 Full Name
               </label>
@@ -209,7 +209,7 @@ const Profile: React.FC = () => {
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-email" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                 <Mail className="w-3.5 h-3.5 text-[#64607A]" />
                 Email Address
               </label>
@@ -223,7 +223,7 @@ const Profile: React.FC = () => {
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-company" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                 <Building className="w-3.5 h-3.5 text-[#64607A]" />
                 Company
               </label>
@@ -236,7 +236,7 @@ const Profile: React.FC = () => {
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-job" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                 <Briefcase className="w-3.5 h-3.5 text-[#64607A]" />
                 Job Title
               </label>
@@ -281,10 +281,11 @@ const Profile: React.FC = () => {
           <div className="space-y-4">
             {!needsPasswordSetup && (
               <div>
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="profile-current-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                   Current Password
                 </label>
                 <Input
+                  id="profile-current-password"
                   type="password"
                   placeholder="Enter current password"
                   value={currentPassword}
@@ -296,10 +297,11 @@ const Profile: React.FC = () => {
               </div>
             )}
             <div>
-              <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-new-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                 {needsPasswordSetup ? 'Password' : 'New Password'}
               </label>
               <Input
+                id="profile-new-password"
                 type="password"
                 placeholder={needsPasswordSetup ? 'Create a password' : 'Enter new password'}
                 value={newPassword}
@@ -310,10 +312,11 @@ const Profile: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                 {needsPasswordSetup ? 'Repeat Password' : 'Confirm New Password'}
               </label>
               <Input
+                id="profile-confirm-password"
                 type="password"
                 placeholder={needsPasswordSetup ? 'Repeat password' : 'Confirm new password'}
                 value={confirmPassword}
@@ -359,10 +362,11 @@ const Profile: React.FC = () => {
           ) : (
             <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
               <div className="w-full sm:max-w-xs">
-                <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="profile-delete-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
                   Enter your password to confirm
                 </label>
                 <Input
+                  id="profile-delete-password"
                   type="password"
                   placeholder="Current password"
                   value={deletePassword}
@@ -393,11 +397,12 @@ const Profile: React.FC = () => {
       {/* Delete Account Confirmation */}
       <ConfirmDialog
         isOpen={showDeleteConfirm}
+        onOpenChange={(open) => setShowDeleteConfirm(open)}
         title="Delete your account?"
-        message="This will permanently delete your account and all of your meetings, summaries, transcripts, tasks, notifications and team data. This action cannot be undone."
+        description="This will permanently delete your account and all of your meetings, summaries, transcripts, tasks, notifications and team data. This action cannot be undone."
         confirmText="Yes, delete my account"
         cancelText="Cancel"
-        variant="danger"
+        variant="destructive"
         onConfirm={handleDeleteAccount}
         onCancel={() => {
           setShowDeleteConfirm(false);

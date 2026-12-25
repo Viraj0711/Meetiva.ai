@@ -69,7 +69,7 @@ const ContactPage: React.FC = () => {
                   </div>
                 )}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
+                  <label htmlFor="contact-name" className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
                   <input
                     type="text"
                     id="contact-name"
@@ -80,7 +80,7 @@ const ContactPage: React.FC = () => {
                   {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                  <label htmlFor="contact-email" className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
                   <input
                     type="email"
                     id="contact-email"
@@ -91,7 +91,7 @@ const ContactPage: React.FC = () => {
                   {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Subject *</label>
+                  <label htmlFor="contact-subject" className="block text-sm font-medium text-gray-700 mb-2">Subject *</label>
                   <input
                     type="text"
                     id="contact-subject"
@@ -102,7 +102,7 @@ const ContactPage: React.FC = () => {
                   {errors.subject && <p className="text-xs text-red-500 mt-1">{errors.subject.message}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Message *</label>
+                  <label htmlFor="contact-message" className="block text-sm font-medium text-gray-700 mb-2">Message *</label>
                   <textarea
                     rows={5}
                     id="contact-message"

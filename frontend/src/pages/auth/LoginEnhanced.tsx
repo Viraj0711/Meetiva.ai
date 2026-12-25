@@ -20,6 +20,7 @@ const LoginPage: React.FC = () => {
   const loginMutation = useLogin();
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
+  const [error, setError] = useState<string | undefined>(undefined);
 
   // Show an error toast when the Google OAuth callback bounces back here
   // with a failure reason (e.g. ?googleLogin=error&reason=unverified_email).
@@ -52,7 +53,7 @@ const LoginPage: React.FC = () => {
       }
     } catch (err) {
       const e = err as { message?: string };
-      toast.error(e?.message || 'Invalid email or password.');
+      setError(e?.message || 'Invalid email or password.');
     }
   };
 
@@ -84,24 +85,19 @@ const LoginPage: React.FC = () => {
         <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight mb-1">Welcome back</h1>
         <p className="text-sm text-[#64607A] mb-7">Sign in to your AI meeting workspace.</p>
 
-        <div className="space-y-5">
-          <div>
-            <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Email</label>
-            <Input placeholder="you@company.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-5">
+          <Input id="login-email" label="Email" type="email" value={email} error={error} onChange={(e) => { setError(undefined); setEmail(e.target.value); }} />
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest">Password</label>
-              <button onClick={() => navigate('/reset-password')}
-                className="text-[11px] font-semibold hover:underline transition-all" style={{ color: GRAD }}>
-                Forgot password?
-              </button>
-            </div>
-            <PasswordInput placeholder="Enter your password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+          <div className="flex items-center justify-between mb-2">
+            <label htmlFor="login-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest">Password</label>
+            <button type="button" onClick={() => navigate('/reset-password')}
+              className="text-[11px] font-semibold hover:underline transition-all" style={{ color: GRAD }}>
+              Forgot password?
+            </button>
           </div>
+          <PasswordInput id="login-password" placeholder="Enter your password" value={pw} onChange={(e) => { setError(undefined); setPw(e.target.value); }} autoComplete="current-password" />
 
-          <button onClick={handleSubmit} disabled={loginMutation.isPending}
+          <button type="submit" disabled={loginMutation.isPending}
             className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: `0 8px 28px rgba(91,63,214,0.38)` }}>
             {loginMutation.isPending ? 'Signing in...' : 'Sign in'} <ArrowRight size={15} />
@@ -114,6 +110,7 @@ const LoginPage: React.FC = () => {
           </div>
 
           <button
+            type="button"
             onClick={authService.googleLoginRedirect}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all bg-white text-[#1D1B22]"
             style={{ borderColor: 'rgba(91,63,214,0.14)' }}
@@ -122,7 +119,7 @@ const LoginPage: React.FC = () => {
             <span className="rounded-full flex items-center justify-center text-[8px] font-black text-white flex-shrink-0" style={{ background: '#4285F4', width: 18, height: 18 }}>G</span>
             Continue with Google
           </button>
-        </div>
+        </form>
 
         <p className="mt-7 text-center text-sm text-[#64607A]">
           No account?{' '}
