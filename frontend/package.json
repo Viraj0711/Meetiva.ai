@@ -72,6 +72,7 @@
     "jest-environment-jsdom": "^30.4.1",
     "postcss": "^8.5.19",
     "tailwindcss": "^4.3.3",
+    "rolldown": "^1.5.1",
     "ts-jest": "^29.4.15",
     "typescript": "^5.9.3",
     "vite": "^8.1.4"
