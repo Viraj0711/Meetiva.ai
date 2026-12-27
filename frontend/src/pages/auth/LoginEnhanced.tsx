@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, ArrowRight } from 'lucide-react';
 import { useLogin } from '@/hooks/useAuth';
 import { authService } from '@/services';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { acceptInvitation } from '@/services/teams.service';
 import { toast } from 'sonner';
 
 const GRAD = '#5B3FD6';
@@ -17,6 +18,10 @@ const DOT_GRID: React.CSSProperties = {
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // An invitation email for a registered user links here. After login we
+  // auto-accept the invitation so they join the team without extra steps.
+  const pendingInvitationId = searchParams.get('invitation');
   const loginMutation = useLogin();
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -48,9 +53,22 @@ const LoginPage: React.FC = () => {
       const result = await loginMutation.mutateAsync({ email, password: pw });
       if (result.user && !result.user.isVerified) {
         navigate(`/verify-email?email=${encodeURIComponent(result.user.email)}`);
-      } else {
-        navigate('/dashboard');
+        return;
       }
+
+      // Auto-accept a pending team invitation after a successful login.
+      if (pendingInvitationId) {
+        try {
+          await acceptInvitation(pendingInvitationId);
+          toast.success('You joined the team.');
+        } catch {
+          // Already accepted or invalid — surface nothing fatal.
+        }
+        // Clean the param so a refresh doesn't re-attempt acceptance.
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+
+      navigate('/dashboard');
     } catch (err) {
       const e = err as { message?: string };
       setError(e?.message || 'Invalid email or password.');

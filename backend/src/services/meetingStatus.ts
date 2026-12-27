@@ -5,7 +5,7 @@ import { Types } from 'mongoose';
 export const syncMeetingStatusFromTasks = async (meetingId: string): Promise<void> => {
   const [meeting, totalTasks, incompleteTasks] = await Promise.all([
     Meeting.findById(meetingId)
-      .select('completedAt')
+      .select('completedAt status')
       .lean(),
     Task.countDocuments({ meetingId: new Types.ObjectId(meetingId) }),
     Task.countDocuments({
@@ -15,6 +15,12 @@ export const syncMeetingStatusFromTasks = async (meetingId: string): Promise<voi
   ]);
 
   if (!meeting) {
+    return;
+  }
+
+  // Only sync between pending and completed — never clobber an explicit
+  // status (e.g. 'failed') set by the user or the analysis pipeline.
+  if (meeting.status !== 'pending' && meeting.status !== 'completed') {
     return;
   }
 

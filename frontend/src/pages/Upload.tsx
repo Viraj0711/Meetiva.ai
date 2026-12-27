@@ -9,8 +9,7 @@ import { meetingService, type DuplicateMeetingInfo, type UploadDuplicateError } 
 import { useSubscription } from '@/hooks/useAuth';
 import { useAppDispatch } from '@/store/hooks';
 import { addToast } from '@/store/slices/uiSlice';
-import { API_BASE_URL } from '@/services/api.config';
-import { getAccessToken } from '@/services/api.client';
+import { apiClient } from '@/services/api.client';
 import { retryWithBackoff, isNetworkError, describeNetworkError } from '@/utils/retry.utils';
 
 const GRAD = '#5B3FD6';
@@ -114,21 +113,15 @@ const Upload: React.FC = () => {
     setProcessingMode(mode);
     setProcessing(true);
     try {
-      const token = getAccessToken();
-      const res = await fetch(`${API_BASE_URL}/meetings/${uploadState.meetingId}/process`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ mode }),
-      });
-      const result = await res.json();
-      if (res.ok) {
-        setCompletedMode(mode);
-        setUploadState(prev => ({ ...prev, exportUrl: mode === 'minutes' ? result.minutesExportUrl : result.actionItemsExportUrl }));
-      } else {
-        setUploadState(prev => ({ ...prev, error: result.message || 'Processing failed' }));
-      }
-    } catch {
-      setUploadState(prev => ({ ...prev, error: 'Processing failed' }));
+      // Through apiClient so a mid-session 401 refreshes the token instead of failing.
+      const result = await apiClient.post<{ minutesExportUrl?: string; actionItemsExportUrl?: string }>(
+        `/meetings/${uploadState.meetingId}/process`,
+        { mode },
+      );
+      setCompletedMode(mode);
+      setUploadState(prev => ({ ...prev, exportUrl: (mode === 'minutes' ? result.minutesExportUrl : result.actionItemsExportUrl) ?? null }));
+    } catch (error) {
+      setUploadState(prev => ({ ...prev, error: (error as { message?: string })?.message || 'Processing failed' }));
     } finally {
       setProcessing(false);
       setProcessingMode(null);

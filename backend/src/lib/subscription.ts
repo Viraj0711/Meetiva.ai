@@ -82,8 +82,12 @@ export const ensureMeetingCountReset = async (userId: string): Promise<{
 };
 
 /**
- * Check if the user can upload another meeting this month.
- * Throws an AppError if the limit is reached.
+ * Check if the user can upload another meeting this month, claiming one
+ * credit atomically. Throws an AppError if the limit is reached.
+ *
+ * The claim is a conditional $inc — a plain check-then-increment lets two
+ * concurrent uploads both pass the check and exceed the limit. Callers must
+ * call refundMeetingCredit if their follow-up write fails.
  */
 export const checkMeetingCredits = async (userId: string): Promise<void> => {
   const { meetingCountThisMonth, subscriptionTier, subscriptionExpiresAt } =
@@ -92,7 +96,17 @@ export const checkMeetingCredits = async (userId: string): Promise<void> => {
   const limit = MONTHLY_MEETING_LIMITS[subscriptionTier] ?? 5;
   const isSubscribed = hasActiveSubscription(subscriptionTier, subscriptionExpiresAt);
 
-  if (!isSubscribed && meetingCountThisMonth >= limit) {
+  if (isSubscribed) {
+    await User.findByIdAndUpdate(userId, { $inc: { meetingCountThisMonth: 1 } });
+    return;
+  }
+
+  const claimed = await User.findOneAndUpdate(
+    { _id: new Types.ObjectId(userId), meetingCountThisMonth: { $lt: limit } },
+    { $inc: { meetingCountThisMonth: 1 } }
+  ).lean();
+
+  if (!claimed) {
     throw new AppError(
       403,
       `You've used all ${limit} meetings this month. Upgrade to TEAM for 15 meetings/month.`,
@@ -102,11 +116,11 @@ export const checkMeetingCredits = async (userId: string): Promise<void> => {
 };
 
 /**
- * Increment the user's monthly meeting counter after a successful upload.
+ * Return a credit claimed by checkMeetingCredits when the follow-up write failed.
  */
-export const incrementMeetingCount = async (userId: string): Promise<void> => {
+export const refundMeetingCredit = async (userId: string): Promise<void> => {
   await User.findByIdAndUpdate(userId, {
-    $inc: { meetingCountThisMonth: 1 },
+    $inc: { meetingCountThisMonth: -1 },
   });
 };
 

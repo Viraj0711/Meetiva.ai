@@ -211,6 +211,7 @@ export const createTeamSchema = z.object({
 
 export const inviteMemberSchema = z.object({
   email: emailField,
+  role: z.enum(['MEMBER', 'MANAGER', 'LEAD']).default('MEMBER').optional(),
 });
 
 export const updateMemberRoleSchema = z.object({

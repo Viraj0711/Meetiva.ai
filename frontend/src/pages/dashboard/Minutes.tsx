@@ -60,9 +60,9 @@ const DashboardMinutes: React.FC = () => {
         setLoading(true);
         const result = await meetingService.getMeetings({ limit: 50, teamId: activeTeamId ?? undefined });
         const allMeetings = result.data || [];
-        // ponytail: fetch all summaries upfront, filter to only those with minutesContent
+        // shortcut: fetches only the 10 most recent meetings' summaries; replace with a single backend "summaries-with-minutes" endpoint when rate limits bite
         const summaryEntries = await Promise.all(
-          allMeetings.map(async (m) => {
+          allMeetings.slice(0, 10).map(async (m) => {
             const s = await meetingService.getMeetingSummary(m.id).catch(() => null);
             return [m.id, s] as const;
           })

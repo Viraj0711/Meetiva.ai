@@ -100,7 +100,6 @@ export const generateSummaryOnly = async (transcript: string, summaryMode?: stri
     detailed: MEETING_SUMMARY_PROMPT_DETAILED,
   };
   const resolvedMode = summaryMode || 'standard';
-  console.log('[generateSummaryOnly] summaryMode:', summaryMode, '→ resolved:', resolvedMode);
 
   // ── Cache: skip Groq if we already summarized this transcript + mode ──
   const cachedSummary = await getCachedSummary(transcript, summaryMode);

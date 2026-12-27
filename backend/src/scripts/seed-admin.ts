@@ -8,25 +8,28 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/meetiva';
 
-const DEMO_ADMIN = {
-  email: 'admin@meetiva.com',
-  password: 'admin123',
-  name: 'Meetiva Super Admin',
-};
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 async function main() {
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+    console.error('ADMIN_EMAIL and ADMIN_PASSWORD must be set in backend/.env (or the environment).');
+    console.error('Nothing was created or updated.');
+    process.exit(1);
+  }
+
   console.log('Connecting to MongoDB...');
   await mongoose.connect(MONGODB_URI);
   console.log('Connected\n');
 
-  const { salt, hashedPassword } = await hashPassword(DEMO_ADMIN.password);
+  const { salt, hashedPassword } = await hashPassword(ADMIN_PASSWORD);
 
   const result = await User.findOneAndUpdate(
-    { email: DEMO_ADMIN.email },
+    { email: ADMIN_EMAIL },
     {
       $set: {
-        email: DEMO_ADMIN.email,
-        name: DEMO_ADMIN.name,
+        email: ADMIN_EMAIL,
+        name: 'Meetiva Super Admin',
         hashedPassword,
         passwordSalt: salt,
         isActive: true,
@@ -43,9 +46,8 @@ async function main() {
     { upsert: true, returnDocument: 'after' }
   );
 
-  console.log(`Demo super-admin ready: ${result?.email}`);
-  console.log(`  email:    ${DEMO_ADMIN.email}`);
-  console.log(`  password: ${DEMO_ADMIN.password}`);
+  console.log(`Super-admin ready: ${result?.email}`);
+  console.log(`  email:    ${ADMIN_EMAIL}`);
   console.log(`  role:     super_admin (full platform access)`);
 
   await mongoose.disconnect();

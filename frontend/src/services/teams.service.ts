@@ -121,8 +121,8 @@ export interface InviteRequest {
 export interface TeamInvitation {
   id: string;
   email: string;
-  role: 'LEAD' | 'MEMBER';
-  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+  role: 'LEAD' | 'MEMBER' | 'MANAGER';
+  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'DECLINED' | 'EXPIRED';
   expiresAt: string;
   teamId?: string;
   teamName?: string;
@@ -138,10 +138,6 @@ export interface InvitedMemberResult {
     status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
     expiresAt: string;
   };
-  temporaryCredentials?: {
-    email: string;
-    temporaryPassword: string;
-  } | null;
   message: string;
 }
 
@@ -200,6 +196,15 @@ export const getPendingInvitations = async () => {
 export const acceptInvitation = async (invitationId: string) => {
   const response = await apiClient.post<{ teamMember: { teamId: string; role: string; status: string; acceptedAt: string } }>(
     `/teams/invitations/${invitationId}/accept`,
+    {}
+  );
+  return response;
+};
+
+// Decline an invitation
+export const declineInvitation = async (invitationId: string) => {
+  const response = await apiClient.post<{ message: string }>(
+    `/teams/invitations/${invitationId}/decline`,
     {}
   );
   return response;

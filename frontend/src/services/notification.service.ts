@@ -9,6 +9,7 @@ export interface Notification {
   isRead: boolean;
   readAt?: string;
   taskId?: string;
+  teamInvitationId?: string;
   task?: {
     title: string;
     dueDate?: string;

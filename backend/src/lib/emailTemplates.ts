@@ -100,3 +100,30 @@ ${footer()}
 `),
   };
 }
+
+export function teamInvitation(teamName: string, acceptUrl: string): { subject: string; text: string; html: string } {
+  const safeTeamName = teamName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return {
+    subject: `You're invited to join ${teamName} on Meetiva.ai`,
+    text: `You've been invited to join the team "${teamName}" on Meetiva.ai.
+
+Accept the invitation:
+${acceptUrl}
+
+If you don't have a Meetiva.ai account yet, you'll create one as part of accepting. The invitation expires in 7 days.
+Didn't expect this? You can safely ignore this email.`,
+    html: wrapper(`
+${header()}
+<tr><td style="padding:48px 40px 0;text-align:center;">
+<div style="width:56px;height:56px;margin:0 auto 24px;background:linear-gradient(135deg,${BRAND.primary},${BRAND.primaryLight});border-radius:16px;line-height:56px;font-size:24px;">&#128075;</div>
+<h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:${BRAND.text};">You're invited to join ${safeTeamName}</h1>
+<p style="margin:0 0 32px;font-size:15px;color:${BRAND.textLight};">Use the button below to accept — you'll create your Meetiva.ai account as part of accepting.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>
+<td style="background:${BRAND.primary};border-radius:10px;"><a href="${acceptUrl}" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:600;color:${BRAND.white};text-decoration:none;">Accept invitation</a></td>
+</tr></table>
+<p style="margin:32px 0 0;font-size:13px;color:${BRAND.textLight};">This invitation expires in 7 days. If you weren't expecting it, you can ignore this email.</p>
+</td></tr>
+${footer()}
+`),
+  };
+}

@@ -13,6 +13,7 @@ import {
   getPendingMembers,
   approveMember as apiApproveMember,
   rejectMember as apiRejectMember,
+  declineInvitation as apiDeclineInvitation,
 } from '@/services/teams.service';
 import { Team, CreateTeamRequest } from '@/types';
 import { useAppDispatch } from '@/store/hooks';
@@ -215,6 +216,16 @@ export const useRejectMember = () =>
       onSuccess: (_, { teamId }, { queryClient }) => {
         queryClient.invalidateQueries({ queryKey: ['teams', teamId, 'pending-members'] });
       },
+    },
+  );
+
+/** Decline a pending invitation (invitee-side). */
+export const useDeclineInvitation = () =>
+  useTeamMutation(
+    (invitationId: string) => apiDeclineInvitation(invitationId),
+    {
+      successMessage: 'Invitation declined',
+      invalidateKeys: [['teams', 'pending-invitations']],
     },
   );
 

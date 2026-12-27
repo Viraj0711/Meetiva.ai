@@ -105,7 +105,7 @@ export function Navbar() {
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <nav className="px-4 py-4 space-y-1">
+        <nav className="px-4 py-4 space-y-2">
           {NAV.map((item) => (
             <NavLink key={item.id} item={item} active={active(item.href)} />
           ))}

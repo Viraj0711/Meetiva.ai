@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, ArrowRight, Check, Building2, User, ArrowLeft } from 'lucide-react';
 import { useRegister } from '@/hooks/useAuth';
 import { authService } from '@/services';
@@ -20,9 +20,13 @@ type Step = 'type' | 'individual' | 'organization' | 'pending';
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const registerMutation = useRegister();
-  const [step, setStep] = useState<Step>('type');
+  // Invitation emails link here with the invited address — land directly on
+  // the personal-registration form with the email prefilled.
+  const [searchParams] = useSearchParams();
+  const inviteEmail = searchParams.get('email');
+  const [step, setStep] = useState<Step>(inviteEmail ? 'individual' : 'type');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(inviteEmail ?? '');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [orgName, setOrgName] = useState('');

@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { hashPassword } from '../lib/password';
 import z from 'zod';
 import { authenticate, AuthRequest } from '../middleware/auth';
@@ -18,6 +19,7 @@ import {
 import type { NotificationType } from '../lib/shared';
 import { asyncHandler } from '../lib/errors';
 import { normalizeEmail, emailQueryFilter } from '../lib/email';
+import { teamInvitation } from '../lib/emailTemplates';
 import { requireSubscription } from '../lib/subscription';
 import User from '../models/User';
 import Team from '../models/Team';
@@ -25,6 +27,8 @@ import TeamMember from '../models/TeamMember';
 import TeamInvitation from '../models/TeamInvitation';
 import TeamChatMessage from '../models/TeamChatMessage';
 import Notification from '../models/Notification';
+import Organization from '../models/Organization';
+import Project from '../models/Project';
 import { Types } from 'mongoose';
 
 const log = createLogger('meetiva:teams');
@@ -35,24 +39,6 @@ const router = Router();
 router.param('teamId', validateObjectIdParam('teamId'));
 router.param('userId', validateObjectIdParam('userId'));
 router.param('invitationId', validateObjectIdParam('invitationId'));
-
-const buildDefaultNameFromEmail = (email: string): string => {
-  const localPart = email.split('@')[0] || 'Member';
-  const normalized = localPart
-    .replace(/[._-]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-
-  if (!normalized) {
-    return 'Team Member';
-  }
-
-  return normalized
-    .split(' ')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(' ')
-    .slice(0, 50);
-};
 
 const generateTemporaryPassword = (): string => {
   return `Tm!${crypto.randomBytes(4).toString('hex')}A9`;
@@ -67,6 +53,33 @@ const getAcceptedMembership = async (teamId: string, userId: string) => {
     userId: new Types.ObjectId(userId),
     teamId: new Types.ObjectId(teamId),
   }).lean();
+};
+
+// Transport follows the same inline pattern as auth.ts / deadlineNotifier.ts
+const sendTeamInvitationEmail = async (
+  to: string,
+  mail: { subject: string; text: string; html: string }
+): Promise<void> => {
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPassword = process.env.SMTP_PASSWORD;
+  if (!smtpHost || !smtpUser || !smtpPassword) {
+    log.warn('SMTP not configured — team invitation email not sent', { email: to });
+    return;
+  }
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
+    secure: process.env.SMTP_PORT === '465',
+    auth: { user: smtpUser, pass: smtpPassword },
+  } as Parameters<typeof nodemailer.createTransport>[0]);
+  await transporter.sendMail({
+    from: process.env.EMAIL_FROM || smtpUser || 'noreply@meetiva.ai',
+    to,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+  });
 };
 
 // Create a new team — requires an active subscription
@@ -394,13 +407,14 @@ router.get(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { teamId } = req.params as { teamId: string };
 
-    // Check if user is member of this team
+    // Check if user is an approved member of this team (PENDING members
+    // awaiting lead approval can't view the roster yet)
     const userMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
     }).lean();
 
-    if (!userMembership) {
+    if (!userMembership || userMembership.status !== 'ACCEPTED') {
       return res.status(403).json({ message: 'Not a member of this team' });
     }
 
@@ -443,26 +457,27 @@ router.post(
       return res.status(403).json({ message: 'Not a member of this team' });
     }
 
-    // Only team leaders can invite members in invite-only mode.
-    if (requesterMembership.role !== 'LEAD') {
-      return res.status(403).json({ message: 'Only a team leader can invite members' });
+    // Tiered invite permission: a requester may only invite roles at or below
+    // their own level (LEAD invites MEMBER; MANAGER invites MEMBER/LEAD).
+    const inviteRole = (req.body as { role?: string }).role ?? 'MEMBER';
+    if (!['MEMBER', 'MANAGER', 'LEAD'].includes(inviteRole)) {
+      return res.status(400).json({ message: 'Invalid role' });
     }
-
-    // Check if user already exists
-    let user = await User.findOne(emailQueryFilter(rawInviteEmail)).lean();
-
-    let temporaryPassword: string | null = null;
-
-    if (!user) {
-      temporaryPassword = generateTemporaryPassword();
-      const { salt, hashedPassword } = await hashPassword(temporaryPassword);
-      user = await User.create({
-        email: normalizedEmail,
-        name: buildDefaultNameFromEmail(normalizedEmail),
-        hashedPassword,
-        passwordSalt: salt,
+    const canInvite: Record<string, string[]> = {
+      LEAD: ['MEMBER'],
+      MANAGER: ['MEMBER', 'LEAD'],
+    };
+    if (!canInvite[requesterMembership.role]?.includes(inviteRole)) {
+      return res.status(403).json({
+        message: `A ${requesterMembership.role} cannot invite a ${inviteRole}`,
       });
     }
+
+    // Only link the invitation to an existing account — never pre-create an
+    // account for an arbitrary email (that let an inviter claim any identity
+    // and receive its password). Invitees register themselves, then accept
+    // the pending invitation (see /invitations/:invitationId/accept).
+    const user = await User.findOne(emailQueryFilter(rawInviteEmail)).lean();
 
     // If user exists and is already a member, error
     if (user) {
@@ -489,33 +504,63 @@ router.post(
     const invitation = await TeamInvitation.create({
       email: normalizedEmail,
       teamId: new Types.ObjectId(teamId),
-      role: 'MEMBER',
+      role: inviteRole as 'MANAGER' | 'LEAD' | 'MEMBER',
       invitedBy: new Types.ObjectId(req.userId!),
       status: 'PENDING',
       expiresAt,
     });
 
-    log.info('LEAD invited member', { userId: req.userId, email: normalizedEmail, teamId });
+    log.info('Team invitation created', { userId: req.userId, email: normalizedEmail, teamId, role: inviteRole });
+
+    // Branch the invite email on whether the email already has an account.
+    // Registered users get a login link + an in-app notification they can
+    // accept/decline; unregistered users get the registration link.
+    const team = await Team.findById(teamId).select('name').lean();
+    const baseUrl = process.env.FRONTEND_APP_URL || 'http://localhost:5173';
+    const invitationId = invitation._id.toString();
+    let acceptUrl: string;
+    let notificationCreated = false;
+
+    if (user) {
+      // Registered — send to login; after login the invite is auto-accepted.
+      acceptUrl = `${baseUrl}/login?invitation=${invitationId}`;
+      // In-app notification with Accept/Decline for the registered user.
+      const inviter = await User.findById(req.userId!).select('name email').lean();
+      try {
+        await Notification.create({
+          userId: user._id,
+          type: 'SYSTEM' as const,
+          teamInvitationId: invitation._id,
+          title: 'New team invitation',
+          message: `${inviter?.name || inviter?.email} invited you to join ${team?.name || 'a team'} as a ${inviteRole}.`,
+          channel: 'in_app',
+        });
+        notificationCreated = true;
+      } catch (err) {
+        log.warn('Invitation notification failed', { email: normalizedEmail, error: (err as Error).message });
+      }
+    } else {
+      // Not registered — registration link, prefilled email.
+      acceptUrl = `${baseUrl}/register?invitation=${invitationId}&email=${encodeURIComponent(normalizedEmail)}`;
+    }
+
+    // Email failure is non-blocking (lead can re-invite).
+    await sendTeamInvitationEmail(normalizedEmail, teamInvitation(team?.name || 'a team', acceptUrl)).catch((err) => {
+      log.warn('Team invitation email failed', { email: normalizedEmail, error: (err as Error).message });
+    });
 
     res.status(201).json({
       invitation: {
-        id: invitation._id.toString(),
+        id: invitationId,
         email: normalizedEmail,
         role: invitation.role,
         status: invitation.status,
         expiresAt: invitation.expiresAt.toISOString(),
       },
-      message: temporaryPassword
-        ? 'Account created. User can sign in and accept the invitation (subscription required).'
-        : `Invitation sent to ${normalizedEmail}. They must accept and be approved by a team lead.`,
-      ...(temporaryPassword
-        ? {
-            temporaryCredentials: {
-              email: normalizedEmail,
-              temporaryPassword,
-            },
-          }
-        : {}),
+      message: user
+        ? `Invitation sent to ${normalizedEmail}. They can accept it from their notifications or at their next login.`
+        : `Invitation sent to ${normalizedEmail}. They must register and be approved by a team lead.`,
+      notificationCreated,
     });
   })
 );
@@ -580,8 +625,9 @@ router.post(
       return res.status(403).json({ message: 'This invitation is not for you' });
     }
 
-    // Require active subscription to accept team invitations
-    await requireSubscription(req.userId!);
+    // New accounts are FREE by default — the old accept-time subscription gate
+    // would block the very users this flow is for, so it is intentionally not
+    // enforced here (the register auto-join path also skips it).
 
     // Create team membership in PENDING status (awaiting LEAD approval)
     const teamMember = await TeamMember.create({
@@ -629,6 +675,48 @@ router.post(
   })
 );
 
+// Decline an invitation — marks the invitation DECLINED and notifies the inviter.
+router.post(
+  '/invitations/:invitationId/decline',
+  apiLimiter,
+  authenticate,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { invitationId } = req.params;
+
+    const invitation = await TeamInvitation.findById(invitationId).lean();
+
+    if (!invitation) {
+      return res.status(404).json({ message: 'Invitation not found' });
+    }
+
+    if (invitation.status !== 'PENDING') {
+      return res.status(400).json({ message: 'Invitation is no longer valid' });
+    }
+
+    // Get current user's email
+    const currentUser = await User.findById(req.userId!).lean();
+
+    if (!currentUser || normalizeEmail(currentUser.email) !== normalizeEmail(invitation.email)) {
+      return res.status(403).json({ message: 'This invitation is not for you' });
+    }
+
+    await TeamInvitation.findByIdAndUpdate(invitationId, { $set: { status: 'DECLINED' } });
+
+    // Notify the inviter that the invitee declined.
+    const team = await Team.findById(invitation.teamId).select('name').lean();
+    await Notification.create({
+      userId: invitation.invitedBy,
+      type: 'SYSTEM' as const,
+      title: 'Invitation declined',
+      message: `${currentUser.name || currentUser.email} declined your invitation to join ${team?.name || 'the team'}.`,
+    });
+
+    log.info('Invitation declined', { userId: req.userId, invitationId });
+
+    res.json({ message: 'Invitation declined' });
+  })
+);
+
 // LEAD approves a pending member — membership becomes ACCEPTED
 router.post(
   '/:teamId/members/:userId/approve',
@@ -636,16 +724,6 @@ router.post(
   authenticate,
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { teamId, userId } = req.params as { teamId: string; userId: string };
-
-    // Check requester is a LEAD of this team
-    const requesterMembership = await TeamMember.findOne({
-      userId: new Types.ObjectId(req.userId!),
-      teamId: new Types.ObjectId(teamId),
-    }).lean();
-
-    if (!requesterMembership || requesterMembership.role !== 'LEAD') {
-      return res.status(403).json({ message: 'Only team leads can approve members' });
-    }
 
     // Find the pending membership
     const pendingMember = await TeamMember.findOne({
@@ -657,6 +735,76 @@ router.post(
       return res.status(404).json({ message: 'Pending membership not found' });
     }
 
+    // Tiered approval: target MEMBER → approver LEAD; target LEAD → approver
+    // MANAGER of that team; target MANAGER → approver org ADMIN.
+    const requesterMembership = await TeamMember.findOne({
+      userId: new Types.ObjectId(req.userId!),
+      teamId: new Types.ObjectId(teamId),
+    }).lean();
+
+    const canApprove: Record<string, string[]> = {
+      LEAD: ['MEMBER'],
+      MANAGER: ['MEMBER', 'LEAD'],
+    };
+    const requesterOrgRole = req.userOrg?.orgRole ?? null;
+    if (pendingMember.role === 'MANAGER') {
+      if (requesterOrgRole !== 'admin' && requesterOrgRole !== 'super_admin') {
+        return res.status(403).json({ message: 'Only an organization admin can approve a manager' });
+      }
+    } else if (!requesterMembership || !canApprove[requesterMembership.role]?.includes(pendingMember.role)) {
+      return res.status(403).json({
+        message: `A ${requesterMembership?.role ?? 'non-member'} cannot approve a ${pendingMember.role}`,
+      });
+    }
+
+    // Seat claim when the team belongs to an organization (team → project → org).
+    // Personal teams (no project) skip all of this. The recount endpoint
+    // counts users with organizationId + accountType='corporate', so linking
+    // the user here keeps recount consistent with claims.
+    let seatRefund = false;
+    const team = await Team.findById(teamId).select('name projectId').lean();
+    if (team?.projectId) {
+      const project = await Project.findById(team.projectId).select('organizationId').lean();
+      const orgId = project?.organizationId;
+      if (orgId) {
+        const org = await Organization.findById(orgId).select('seatLimit seatsUsed').lean();
+        if (!org) {
+          return res.status(404).json({ message: 'Organization not found' });
+        }
+        const claimed = await Organization.findOneAndUpdate(
+          { _id: orgId, seatsUsed: { $lt: org.seatLimit } },
+          { $inc: { seatsUsed: 1 } }
+        ).lean();
+        if (!claimed) {
+          return res.status(403).json({
+            message: `Organization has reached its ${org.seatLimit} seat limit.`,
+            code: 'SEAT_LIMIT_REACHED',
+          });
+        }
+        seatRefund = true;
+
+        // Link the user to the org so they count as a corporate seat.
+        const userUpdated = await User.findByIdAndUpdate(
+          new Types.ObjectId(userId),
+          {
+            $set: {
+              organizationId: orgId,
+              accountType: 'corporate',
+              hasEnterpriseProfile: true,
+              activeProfile: 'corporate',
+            },
+          },
+          { returnDocument: 'after' }
+        ).lean();
+        if (!userUpdated) {
+          // Refund the seat if the user update failed.
+          await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
+          seatRefund = false;
+          return res.status(404).json({ message: 'User not found' });
+        }
+      }
+    }
+
     // Approve the member
     const updated = await TeamMember.findOneAndUpdate(
       { userId: new Types.ObjectId(userId), teamId: new Types.ObjectId(teamId) },
@@ -664,9 +812,17 @@ router.post(
       { returnDocument: 'after' }
     ).lean();
 
-    // Notify the approved user
-    const team = await Team.findById(teamId).select('name').lean();
+    // Mark any pending invitations for this user+team as ACCEPTED so they
+    // don't linger in the pending list.
+    const inviterEmail = (await User.findById(new Types.ObjectId(userId)).select('email').lean())?.email;
+    if (inviterEmail) {
+      await TeamInvitation.updateMany(
+        { email: inviterEmail, teamId: new Types.ObjectId(teamId), status: 'PENDING' },
+        { $set: { status: 'ACCEPTED' } }
+      );
+    }
 
+    // Notify the approved user (celebration popup fires on this notification).
     await Notification.create({
       userId: new Types.ObjectId(userId),
       type: 'SYSTEM' as const,
@@ -674,7 +830,7 @@ router.post(
       message: `You have been approved as a member of ${team?.name || 'the team'}.`,
     });
 
-    log.info('LEAD approved user', { userId: req.userId, approvedUserId: userId, teamId });
+    log.info('Member approved', { userId: req.userId, approvedUserId: userId, teamId, role: pendingMember.role });
 
     res.json({
       member: {
@@ -683,6 +839,7 @@ router.post(
         status: updated?.status,
         acceptedAt: updated?.acceptedAt?.toISOString(),
       },
+      seatClaimed: seatRefund,
     });
   })
 );
@@ -811,6 +968,14 @@ router.patch(
       return res.status(400).json({ message: 'Cannot change your own role from this endpoint' });
     }
 
+    // Only the lead may demote a lead or promote someone to lead
+    if (teamMember.role === 'LEAD' && requesterMembership.role !== 'LEAD') {
+      return res.status(403).json({ message: 'Only the team lead can change the lead role' });
+    }
+    if (role === 'LEAD' && requesterMembership.role !== 'LEAD') {
+      return res.status(403).json({ message: 'Only the team lead can promote to lead' });
+    }
+
     const updated = await TeamMember.findOneAndUpdate(
       { userId: new Types.ObjectId(userId), teamId: new Types.ObjectId(teamId) },
       { $set: { role } },
@@ -855,6 +1020,19 @@ router.patch(
       return res.status(404).json({ message: 'Team member not found' });
     }
 
+    // Profile edits touch the global account: keep them inside the org
+    const targetAccount = await User.findById(userId)
+      .select('email organizationId')
+      .lean();
+    if (!targetAccount) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    const requesterOrg = req.userOrg?.organizationId?.toString() ?? null;
+    const targetOrg = targetAccount.organizationId?.toString() ?? null;
+    if (requesterOrg !== targetOrg) {
+      return res.status(403).json({ message: 'Member belongs to a different organization' });
+    }
+
     const data: Record<string, string> = {};
 
     if (typeof name === 'string' && name.trim()) {
@@ -862,7 +1040,20 @@ router.patch(
     }
 
     if (typeof email === 'string' && email.trim()) {
-      data.email = normalizeEmail(email);
+      const normalized = normalizeEmail(email);
+      if (normalized !== normalizeEmail(targetAccount.email)) {
+        // Changing the login identity is lead-only (a manager could otherwise
+        // redirect a member's account to an address they control), and the
+        // address must be unused so a typo can't collide with someone else.
+        if (requesterMembership.role !== 'LEAD') {
+          return res.status(403).json({ message: 'Only the team lead can change a member\'s email' });
+        }
+        const taken = await User.findOne(emailQueryFilter(normalized)).lean();
+        if (taken && taken._id.toString() !== userId) {
+          return res.status(409).json({ message: 'Email already in use' });
+        }
+        data.email = normalized;
+      }
     }
 
     if (Object.keys(data).length === 0) {
@@ -916,6 +1107,20 @@ router.post(
 
     if (targetMembership.role !== 'MEMBER') {
       return res.status(400).json({ message: 'Only MEMBER credentials can be reset from this endpoint' });
+    }
+
+    // A team role must not reset a privileged account — org-level users are
+    // outside the team's authority (prevents team manager → org admin takeover).
+    const targetUser = await User.findById(userId)
+      .select('email name orgRole accountType')
+      .lean();
+    if (!targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    if (targetUser.orgRole || targetUser.accountType === 'corporate') {
+      return res.status(403).json({
+        message: 'This account is managed at the organization level and cannot be reset from a team',
+      });
     }
 
     const temporaryPassword = generateTemporaryPassword();

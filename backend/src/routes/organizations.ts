@@ -13,8 +13,6 @@ import User from '../models/User';
 import Project from '../models/Project';
 import TeamMember from '../models/TeamMember';
 import Team from '../models/Team';
-import Meeting from '../models/Meeting';
-import ActionItem from '../models/ActionItem';
 import { removeUser, getDisposedContent } from '../services/userRemoval';
 import { Types } from 'mongoose';
 
@@ -250,13 +248,18 @@ router.post(
       });
     }
 
-    // Check seat limit
+    // Check org exists (seat claim below enforces the limit atomically)
     const org = await Organization.findById(orgId).lean();
     if (!org) {
       return res.status(404).json({ message: 'Organization not found' });
     }
 
-    if (org.seatsUsed >= org.seatLimit) {
+    // Atomically claim a seat — a plain read-then-write races past the limit
+    const claimed = await Organization.findOneAndUpdate(
+      { _id: orgId, seatsUsed: { $lt: org.seatLimit } },
+      { $inc: { seatsUsed: 1 } }
+    ).lean();
+    if (!claimed) {
       return res.status(403).json({
         message: `Organization has reached its ${org.seatLimit} seat limit. Request more seats or remove existing users.`,
         code: 'SEAT_LIMIT_REACHED',
@@ -266,6 +269,7 @@ router.post(
     // Check email not already taken
     const existing = await User.findOne(emailQueryFilter(rawEmail)).lean();
     if (existing) {
+      await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
       return res.status(409).json({ message: 'Email already registered' });
     }
 
@@ -273,22 +277,25 @@ router.post(
     const tempPassword = generateTempPassword();
     const { salt, hashedPassword } = await hashPassword(tempPassword);
 
-    const user = await User.create({
-      email,
-      name,
-      hashedPassword,
-      passwordSalt: salt,
-      accountType: 'corporate',
-      orgRole: role,
-      organizationId: new Types.ObjectId(orgId),
-      createdByUserId: new Types.ObjectId(req.userId!),
-      forcePasswordChange: true,
-      isActive: true,
-      isVerified: true,
-    });
-
-    // Increment seats
-    await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: 1 } });
+    let user;
+    try {
+      user = await User.create({
+        email,
+        name,
+        hashedPassword,
+        passwordSalt: salt,
+        accountType: 'corporate',
+        orgRole: role,
+        organizationId: new Types.ObjectId(orgId),
+        createdByUserId: new Types.ObjectId(req.userId!),
+        forcePasswordChange: true,
+        isActive: true,
+        isVerified: true,
+      });
+    } catch (err) {
+      await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
+      throw err;
+    }
 
     log.info('User provisioned', { orgId, userId: String(user._id), role, createdBy: req.userId });
 
@@ -357,7 +364,7 @@ router.post(
   })
 );
 
-// Request more seats (stub)
+// Request more seats (org admin)
 router.post(
   '/:id/seats/request',
   apiLimiter,
@@ -365,7 +372,62 @@ router.post(
   requireOrgAccess((req) => req.params.id as string),
   requireOrgRole('admin'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    res.json({ message: 'Seat increase request submitted. Our team will review and contact you.' });
+    const orgId = req.params.id as string;
+
+    const updated = await Organization.findByIdAndUpdate(
+      orgId,
+      { $set: { seatIncreaseRequested: true, seatIncreaseRequestedAt: new Date() } },
+      { returnDocument: 'after' }
+    ).lean();
+
+    if (!updated) {
+      return res.status(404).json({ message: 'Organization not found' });
+    }
+
+    res.json({
+      message: 'Seat increase request submitted. Our team will review and contact you.',
+      seatIncreaseRequested: updated.seatIncreaseRequested,
+    });
+  })
+);
+
+const allocateSeatsSchema = z.object({
+  seatLimit: z.coerce.number().int().min(0, 'seatLimit must be a non-negative integer'),
+});
+
+// Super admin: allocate (set) an organization's seat limit
+router.post(
+  '/:id/seats/allocate',
+  apiLimiter,
+  authenticate,
+  requireSuperAdmin,
+  validate(allocateSeatsSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { seatLimit } = req.body as { seatLimit: number };
+    const orgId = req.params.id as string;
+
+    const updated = await Organization.findByIdAndUpdate(
+      orgId,
+      {
+        $set: {
+          seatLimit,
+          // A fresh allocation clears any outstanding increase request.
+          seatIncreaseRequested: false,
+          seatIncreaseRequestedAt: null,
+        },
+      },
+      { returnDocument: 'after' }
+    ).lean();
+
+    if (!updated) {
+      return res.status(404).json({ message: 'Organization not found' });
+    }
+
+    res.json({
+      message: `Seat limit set to ${seatLimit} for ${updated.name}.`,
+      seatLimit: updated.seatLimit,
+      seatsUsed: updated.seatsUsed,
+    });
   })
 );
 
@@ -378,7 +440,9 @@ router.get(
   requireSuperAdmin,
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const orgs = await Organization.find()
-      .select('name slug contactEmail status seatLimit seatsUsed adminUserId createdAt')
+      .select(
+        'name slug contactEmail status seatLimit seatsUsed seatIncreaseRequested seatIncreaseRequestedAt adminUserId createdAt'
+      )
       .sort({ createdAt: -1 })
       .lean();
 
@@ -391,6 +455,8 @@ router.get(
         status: o.status,
         seatLimit: o.seatLimit,
         seatsUsed: o.seatsUsed,
+        seatIncreaseRequested: o.seatIncreaseRequested,
+        seatIncreaseRequestedAt: o.seatIncreaseRequestedAt,
         adminUserId: o.adminUserId?.toString() ?? null,
         createdAt: o.createdAt.toISOString(),
       })),
@@ -454,61 +520,76 @@ router.post(
       return res.status(404).json({ message: 'Organization not found' });
     }
 
-    // Check email not already taken
-    const existing = await User.findOne(emailQueryFilter(rawEmail)).lean();
-    if (existing) {
-      return res.status(409).json({ message: 'Email already registered' });
-    }
-
-    const tempPassword = generateTempPassword();
-    const { salt, hashedPassword } = await hashPassword(tempPassword);
-
-    // If org already has an admin, deactivate the old one's admin role
-    if (org.adminUserId) {
-      await User.findByIdAndUpdate(org.adminUserId, {
-        orgRole: 'manager',
+    // Claim a seat atomically before creating the account
+    const claimed = await Organization.findOneAndUpdate(
+      { _id: orgId, seatsUsed: { $lt: org.seatLimit } },
+      { $inc: { seatsUsed: 1 } }
+    ).lean();
+    if (!claimed) {
+      return res.status(403).json({
+        message: `Organization has reached its ${org.seatLimit} seat limit.`,
+        code: 'SEAT_LIMIT_REACHED',
       });
-      log.info('Previous admin demoted to manager', { orgId: orgId, prevAdminId: String(org.adminUserId) });
     }
 
-    // Create new admin user
-    const adminUser = await User.create({
-      email,
-      name,
-      hashedPassword,
-      passwordSalt: salt,
-      accountType: 'corporate',
-      orgRole: 'admin',
-      organizationId: new Types.ObjectId(orgId),
-      createdByUserId: new Types.ObjectId(req.userId!),
-      forcePasswordChange: true,
-      isActive: true,
-      isVerified: true,
-    });
+    try {
+      // Check email not already taken
+      const existing = await User.findOne(emailQueryFilter(rawEmail)).lean();
+      if (existing) {
+        await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
+        return res.status(409).json({ message: 'Email already registered' });
+      }
 
-    // Set as org admin and ensure org is active
-    await Organization.findByIdAndUpdate(orgId, {
-      adminUserId: adminUser._id,
-      status: 'active',
-    });
+      const tempPassword = generateTempPassword();
+      const { salt, hashedPassword } = await hashPassword(tempPassword);
 
-    // Increment seats if there's room
-    await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: 1 } });
+      // If org already has an admin, deactivate the old one's admin role
+      if (org.adminUserId) {
+        await User.findByIdAndUpdate(org.adminUserId, {
+          orgRole: 'manager',
+        });
+        log.info('Previous admin demoted to manager', { orgId: orgId, prevAdminId: String(org.adminUserId) });
+      }
 
-    log.info('Admin added to organization', { orgId, adminUserId: String(adminUser._id), by: req.userId });
+      // Create new admin user
+      const adminUser = await User.create({
+        email,
+        name,
+        hashedPassword,
+        passwordSalt: salt,
+        accountType: 'corporate',
+        orgRole: 'admin',
+        organizationId: new Types.ObjectId(orgId),
+        createdByUserId: new Types.ObjectId(req.userId!),
+        forcePasswordChange: true,
+        isActive: true,
+        isVerified: true,
+      });
 
-    res.status(201).json({
-      user: {
-        id: adminUser._id.toString(),
-        email: adminUser.email,
-        name: adminUser.name,
-        orgRole: adminUser.orgRole,
-        isActive: adminUser.isActive,
-        createdAt: adminUser.createdAt.toISOString(),
-        tempPassword,
-      },
-      message: 'Admin account created. Share credentials securely. They will be forced to change their password on first login.',
-    });
+      // Set as org admin and ensure org is active
+      await Organization.findByIdAndUpdate(orgId, {
+        adminUserId: adminUser._id,
+        status: 'active',
+      });
+
+      log.info('Admin added to organization', { orgId, adminUserId: String(adminUser._id), by: req.userId });
+
+      res.status(201).json({
+        user: {
+          id: adminUser._id.toString(),
+          email: adminUser.email,
+          name: adminUser.name,
+          orgRole: adminUser.orgRole,
+          isActive: adminUser.isActive,
+          createdAt: adminUser.createdAt.toISOString(),
+          tempPassword,
+        },
+        message: 'Admin account created. Share credentials securely. They will be forced to change their password on first login.',
+      });
+    } catch (err) {
+      await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
+      throw err;
+    }
   })
 );
 
@@ -816,6 +897,16 @@ router.get(
       return res.status(400).json({ message: 'removedUserId query param required' });
     }
 
+    // The removed user must belong to this org — otherwise this endpoint
+    // reads any user's meetings and tasks just by passing their id
+    if (!Types.ObjectId.isValid(removedUserId)) {
+      return res.status(400).json({ message: 'Invalid removedUserId' });
+    }
+    const removedUser = await User.findById(removedUserId).select('organizationId').lean();
+    if (!removedUser || removedUser.organizationId?.toString() !== req.params.id) {
+      return res.status(404).json({ message: 'User not found in this organization' });
+    }
+
     const content = await getDisposedContent(removedUserId);
 
     res.json({
@@ -836,56 +927,7 @@ router.get(
   })
 );
 
-// ── Reassign meeting ownership ──────────────────────────────────────────────
-
-router.patch(
-  '/meetings/:meetingId/reassign',
-  apiLimiter,
-  authenticate,
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { newUserId } = req.body as { newUserId?: string };
-
-    if (typeof newUserId !== 'string' || !Types.ObjectId.isValid(newUserId)) {
-      return res.status(400).json({ message: 'Valid newUserId is required' });
-    }
-
-    const sanitizedNewUserId = new Types.ObjectId(newUserId).toString();
-
-    const meeting = await Meeting.findById(req.params.meetingId as string).lean();
-    if (!meeting) {
-      return res.status(404).json({ message: 'Meeting not found' });
-    }
-
-    await Meeting.findByIdAndUpdate(req.params.meetingId as string, { userId: sanitizedNewUserId });
-
-    res.json({ message: 'Meeting reassigned' });
-  })
-);
-
-// ── Reassign task ownership ─────────────────────────────────────────────────
-
-router.patch(
-  '/action-items/:taskId/reassign',
-  apiLimiter,
-  authenticate,
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { newUserId } = req.body as { newUserId?: string };
-
-    if (typeof newUserId !== 'string' || !Types.ObjectId.isValid(newUserId)) {
-      return res.status(400).json({ message: 'Valid newUserId is required' });
-    }
-
-    const sanitizedNewUserId = new Types.ObjectId(newUserId).toString();
-
-    const task = await ActionItem.findById(req.params.taskId as string).lean();
-    if (!task) {
-      return res.status(404).json({ message: 'Task not found' });
-    }
-
-    await ActionItem.findByIdAndUpdate(req.params.taskId as string, { userId: sanitizedNewUserId });
-
-    res.json({ message: 'Task reassigned' });
-  })
-);
+// ── Reassign endpoints removed: they had no ownership/org checks and no
+// callers; reassignment is handled via the disposition flows above. ─────────
 
 export default router;

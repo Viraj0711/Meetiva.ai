@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { format, isWithinInterval, subDays } from 'date-fns'
 import { Button } from '@/components/ui/Button'
@@ -28,7 +28,7 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<MeetingTab>('all')
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -40,9 +40,9 @@ export default function Dashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [load])
 
   const now = new Date()
   // Real number derived from the loaded meetings, not an invented metric.
@@ -88,14 +88,14 @@ export default function Dashboard() {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[24px] lg:gap-[64px]">
           <div className="flex flex-col gap-[8px]">
             <p className="text-[var(--color-ink-2)] text-sm font-medium">Welcome back</p>
-            <h2 className="font-display font-light tracking-display text-ink text-[2rem]">
+            <h2 className="font-display font-light tracking-display text-ink text-[var(--text-2xl)]">
               {format(now, 'EEEE, MMMM d, yyyy')}
             </h2>
           </div>
           <div className="flex items-end gap-[32px] lg:gap-[48px]">
             <div className="text-right">
               <p className="text-[var(--color-muted)] text-xs font-medium">Meetings this week</p>
-              <p className="num font-display font-light text-ink text-[2rem]">{meetingsThisWeek}</p>
+              <p className="num font-display font-light text-ink text-[var(--text-2xl)]">{meetingsThisWeek}</p>
             </div>
           </div>
         </div>
@@ -198,7 +198,7 @@ export default function Dashboard() {
                         <div className="num text-ink font-medium text-sm">
                           {format(new Date(t.dueDate!), 'MMM d')}
                         </div>
-                        <div className="text-[var(--color-ink-2)] text-[10px]">Due</div>
+                        <div className="text-[var(--color-ink-2)] text-[var(--text-xs)]">Due</div>
                       </div>
                     </div>
                   </Link>

@@ -14,9 +14,9 @@ import {
   statusFilterSchema,
 } from '../lib/validation';
 import { asyncHandler } from '../lib/errors';
+import { getTeamScopedFilter } from '../lib/scopeFilter';
 import ActionItem from '../models/ActionItem';
 import Meeting from '../models/Meeting';
-import TeamMember from '../models/TeamMember';
 import { Types } from 'mongoose';
 
 const router = Router();
@@ -29,59 +29,11 @@ type TaskFilter = {
 // Validate all :id route params as MongoDB ObjectId
 router.param('id', validateObjectIdParam('id'));
 
-// Helper to get the appropriate filter based on user's role
+// Helper to get the appropriate filter based on user's role.
+// Falls back to self-only on error (preserving prior behavior).
 const getTasksFilter = async (req: AuthRequest, teamId?: string): Promise<TaskFilter> => {
   try {
-    // If a specific teamId is provided, filter by that team's members
-    if (teamId) {
-      // Verify user is a member of this team
-      const membership = req.userTeams?.find(t => t.teamId === teamId);
-      if (!membership) {
-        return { userId: new Types.ObjectId(req.userId!) };
-      }
-
-      // Get all members of this team
-      const teamMembers = await TeamMember.find({ teamId: new Types.ObjectId(teamId) })
-        .select('userId')
-        .lean();
-      
-      const memberUserIds = teamMembers.map(tm => new Types.ObjectId(tm.userId));
-      return { userId: { $in: memberUserIds } };
-    }
-
-    // For members or users with no team membership, only show their own tasks
-    if (!req.userTeams || req.userTeams.length === 0) {
-      return { userId: new Types.ObjectId(req.userId!) };
-    }
-
-    // Check if user is MANAGER or LEAD in any team
-    const isManagerOrLead = req.userTeams.some(team =>
-      team.role === 'MANAGER' || team.role === 'LEAD'
-    );
-
-    if (!isManagerOrLead) {
-      return { userId: new Types.ObjectId(req.userId!) };
-    }
-
-    // User is MANAGER or LEAD - fetch all team members from their teams
-    const teamIds = req.userTeams
-      .filter(team => team.role === 'MANAGER' || team.role === 'LEAD')
-      .map(team => new Types.ObjectId(team.teamId));
-
-    if (teamIds.length === 0) {
-      return { userId: new Types.ObjectId(req.userId!) };
-    }
-
-    const teamMembers = await TeamMember.find({ teamId: { $in: teamIds } })
-      .select('userId')
-      .lean();
-
-    const memberUserIds = [
-      new Types.ObjectId(req.userId!),
-      ...teamMembers.map(tm => new Types.ObjectId(tm.userId)),
-    ];
-
-    return { userId: { $in: memberUserIds } };
+    return (await getTeamScopedFilter(req, teamId)) as TaskFilter;
   } catch {
     return { userId: new Types.ObjectId(req.userId!) };
   }

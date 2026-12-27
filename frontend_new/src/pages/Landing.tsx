@@ -28,36 +28,15 @@ const MEETING = {
   ],
 } as const;
 
-function Glow({ className = '' }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        'absolute rounded-full blur-[120px] opacity-30 animate-pulse',
-        className,
-      )}
-    />
-  );
-}
-
-function HeroGlow() {
-  return (
-    <div className="pointer-events-none inset-0 z-0">
-      <Glow className="top-[-10%] left-[-10%] w-[600px] h-[600px] bg-accent/10" />
-      <Glow className="bottom-[-10%] right-[-10%] w-[700px] h-[700px] bg-accent/5" />
-      <Glow className="top-[40%] left-[60%] w-[500px] h-[500px] bg-accent/8 animate-[spin_20s_linear_infinite]" />
-    </div>
-  );
-}
-
 function TranscriptSegment({ segment }: { segment: { speaker: string; text: string; time: string } }) {
   return (
-    <div className="flex gap-[12px] items-start mb-[14px] last:mb-0">
-      <span className="flex-shrink-0 w-[52px] text-[10px] text-accent font-medium leading-none">
+    <div className="flex gap-[16px] items-start mb-[16px] last:mb-0">
+      <span className="flex-shrink-0 size-[16px] text-[var(--text-xs)] text-accent font-medium leading-none">
         {segment.speaker}
       </span>
       <div className="min-w-0">
         <p className="text-sm text-ink leading-snug">{segment.text}</p>
-        <span className="text-[10px] text-muted">{segment.time}</span>
+        <span className="text-[var(--text-xs)] text-muted">{segment.time}</span>
       </div>
     </div>
   );
@@ -71,42 +50,42 @@ function ProductPreview() {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        'relative rounded-[20px] border border-rule-2 bg-paper-2/60 backdrop-blur-md p-[24px] shadow-2xl',
+        'relative rounded-[var(--radius-card)] glass p-6',
         hovered ? 'border-accent/50 shadow-[0_0_40px_color-mix(in_oklab,var(--color-accent)_35%,transparent)]' : '',
         'transition-all duration-500 ease-out',
       )}
     >
-      <div className="flex items-center gap-[10px] mb-[20px]">
+      <div className="flex items-center gap-[8px] mb-[24px]">
         <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
         <h3 className="font-medium text-ink tracking-tight">{MEETING.title}</h3>
-        <span className="ml-auto text-[10px] text-muted">{MEETING.date}</span>
+        <span className="ml-auto text-[var(--text-xs)] text-muted">{MEETING.date}</span>
       </div>
 
-      <div className="space-y-[12px] mb-[20px] border-y border-rule py-[16px]">
+      <div className="space-y-[16px] mb-[24px] border-y border-rule py-[16px]">
         {MEETING.segments.map((seg, i) => (
           <TranscriptSegment key={i} segment={seg} />
         ))}
       </div>
 
-      <div className="space-y-[10px]">
-        <div className="flex items-center gap-[8px] mb-[6px]">
+      <div className="space-y-[16px]">
+        <div className="flex items-center gap-[8px] mb-[8px]">
           <Sparkles className="h-3 w-3 text-accent" />
-          <p className="text-[10px] text-muted font-medium">Summary</p>
+          <p className="text-[var(--text-xs)] text-muted font-medium">Summary</p>
         </div>
         <p className="text-sm text-ink-2 leading-snug">{MEETING.summary}</p>
       </div>
 
-      <div className="mt-[20px] border-t border-rule pt-[16px] space-y-[8px]">
-        <p className="text-[10px] text-muted font-medium">Action items</p>
-        <ul className="space-y-[6px]">
+      <div className="mt-[24px] border-t border-rule pt-[16px] space-y-[8px]">
+        <p className="text-[var(--text-xs)] text-muted font-medium">Action items</p>
+        <ul className="space-y-[8px]">
           {MEETING.tasks.map((task, i) => (
-            <li key={i} className="flex items-start gap-[10px]">
-              <div className="flex-shrink-0 w-[16px] h-[16px] rounded-full border border-accent/50 bg-accent/10 flex items-center justify-center mt-[1px]">
+            <li key={i} className="flex items-start gap-[8px]">
+              <div className="flex-shrink-0 size-[16px] rounded-full border border-accent/50 bg-accent/10 flex items-center justify-center mt-[1px]">
                 <CheckCircle2 className="h-3 w-3 text-accent" strokeWidth={2} />
               </div>
               <div className="min-w-0">
                 <div className="text-sm text-ink">{task.title}</div>
-                <div className="text-[10px] text-muted">
+                <div className="text-[var(--text-xs)] text-muted">
                   {task.assignee} • {task.due}
                 </div>
               </div>
@@ -153,8 +132,6 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen flex flex-col bg-paper text-ink selection:bg-accent/30 selection:text-accent-ink">
-      <HeroGlow />
-
       {/* ── Navigation ── */}
       <nav className="fixed top-0 left-0 right-0 z-[400] bg-paper/80 backdrop-blur-md border-b border-rule">
         <div className="container flex h-16 items-center justify-between">
@@ -177,17 +154,24 @@ export default function Landing() {
 
       <main className="flex-1 relative z-10">
         {/* ── Hero ── */}
-        <section className="relative pt-32 pb-24 lg:pt-48 lg:pb-32 overflow-hidden">
-          <div className="container">
+        <section className="relative overflow-hidden bg-paper">
+          {/* Ambient light — viewport-filling glows behind content */}
+          <div className="absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute top-[-25%] left-[-15%] w-[700px] h-[700px] rounded-full bg-[var(--ambient-accent)] blur-[120px] animate-pulse" />
+            <div className="absolute bottom-[-25%] right-[-15%] w-[900px] h-[900px] rounded-full bg-[var(--ambient-accent-soft)] blur-[160px]" />
+            <div className="absolute top-[40%] left-[55%] w-[600px] h-[600px] rounded-full bg-[var(--ambient-ink)] blur-[140px] animate-[spin_20s_linear_infinite]" />
+          </div>
+
+          <div className="container relative z-10">
             <div className="grid gap-[64px] lg:grid-cols-2 lg:items-center">
               <div className="max-w-[46rem] relative z-10">
-                <Badge variant="outline" size="sm" className="inline-block mb-[24px]">
+                <Badge variant="outline" size="sm" className="inline-block mb-[32px]">
                   AI meeting intelligence
                 </Badge>
-                <h1 className="text-[var(--text-display)] font-display font-light tracking-display text-ink leading-[1.05] mb-[24px]">
+                <h1 className="text-[var(--text-display)] font-display font-light tracking-display text-ink leading-[1.05] mb-[32px]">
                   Meetings that turn into work.
                 </h1>
-                <p className="text-[var(--text-lead)] text-ink-2 leading-snug mb-[40px] max-w-[42rem]">
+                <p className="text-[var(--text-lead)] text-ink-2 leading-snug mb-[48px] max-w-[42rem]">
                   Transcribe every meeting, extract summaries and action items, and track them to
                   done — without taking a single note.
                 </p>
@@ -205,12 +189,12 @@ export default function Landing() {
                     Watch demo
                   </Button>
                 </div>
-                <div className="mt-[40px] flex items-center gap-[20px] text-[10px] text-muted">
+                <div className="mt-[48px] flex items-center gap-[24px] text-[var(--text-xs)] text-muted">
                   <div className="flex items-center gap-[2px]">
-                    <span className="w-[6px] h-[6px] rounded-full bg-accent animate-pulse" />
+                    <span className="size-[6px] rounded-full bg-accent animate-pulse" />
                     <span>SOC2 compliant</span>
                   </div>
-                  <span className="h-4 w-[1px] bg-rule-2" />
+                  <span className="h-[16px] w-[1px] bg-rule-2" />
                   <span>Free forever tier</span>
                 </div>
               </div>
@@ -302,7 +286,7 @@ export default function Landing() {
                 { label: 'Languages supported', value: '40+' },
               ].map((stat) => (
                 <div key={stat.label} className="flex flex-col gap-[4px]">
-                  <span className="text-[3rem] font-display font-light tracking-display text-accent tabular-nums">
+                  <span className="text-[var(--text-3xl)] font-display font-light tracking-display text-accent tabular-nums">
                     {stat.value}
                   </span>
                   <span className="text-sm text-ink-2">{stat.label}</span>
