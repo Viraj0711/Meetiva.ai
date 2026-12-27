@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { format, isWithinInterval, subDays } from 'date-fns'
 import { Button } from '@/components/ui/Button'
@@ -28,7 +28,7 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<MeetingTab>('all')
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -40,9 +40,9 @@ export default function Dashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [load])
 
   const now = new Date()
   // Real number derived from the loaded meetings, not an invented metric.

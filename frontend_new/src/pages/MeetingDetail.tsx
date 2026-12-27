@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Share2, Download } from 'lucide-react'
@@ -59,7 +59,7 @@ export default function MeetingDetail() {
   const [raw, setRaw] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -78,9 +78,9 @@ export default function MeetingDetail() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [id])
 
-  useEffect(() => { load() }, [id])
+  useEffect(() => { load() }, [id, load])
 
   const handleDelete = async () => {
     const ok = await deleteMeeting(id!)

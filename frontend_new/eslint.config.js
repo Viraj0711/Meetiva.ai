@@ -49,11 +49,14 @@ export default [
 
   // Node globals for config files
   {
-    files: ['**/*.config.{ts,js}', '**/vite.config.*'],
+    files: ['**/*.config.{ts,js}', '**/vite.config.*', 'src/router.tsx'],
     languageOptions: {
       globals: {
         ...globals.node,
       },
+    },
+    rules: {
+      'react-refresh/only-export-components': 'off',
     },
   },
 ];
