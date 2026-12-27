@@ -67,19 +67,14 @@ export const requireOrgAccess = (getOrgId?: (req: AuthRequest) => string | undef
       return;
     }
 
-    // Admin has full access to own org
-    if (orgRole === 'admin') {
+    // Admin and manager are both scoped to their own org; the manager's
+    // project-level scoping is enforced by canManageProject at the route.
+    if (orgRole === 'admin' || orgRole === 'manager') {
       const targetOrgId = getOrgId?.(req);
       if (targetOrgId && targetOrgId !== organizationId) {
         res.status(403).json({ message: 'Access denied: different organization' });
         return;
       }
-      next();
-      return;
-    }
-
-    // Manager: access is scoped to assigned projects (check done at route level)
-    if (orgRole === 'manager') {
       next();
       return;
     }
@@ -100,11 +95,21 @@ export const canManageProject = async (
   userOrg: { orgRole: OrgRole; organizationId: string | null }
 ): Promise<boolean> => {
   if (userOrg.orgRole === 'super_admin') return true;
-  if (userOrg.orgRole === 'admin') return true;
 
-  if (userOrg.orgRole === 'manager') {
+  if (userOrg.orgRole === 'admin') {
+    if (!userOrg.organizationId) return false;
     const project = await Project.findOne({
       _id: new Types.ObjectId(projectId),
+      organizationId: new Types.ObjectId(userOrg.organizationId),
+    }).select('_id').lean();
+    return project !== null;
+  }
+
+  if (userOrg.orgRole === 'manager') {
+    if (!userOrg.organizationId) return false;
+    const project = await Project.findOne({
+      _id: new Types.ObjectId(projectId),
+      organizationId: new Types.ObjectId(userOrg.organizationId),
       managerUserId: new Types.ObjectId(userId),
     }).select('_id').lean();
     return project !== null;

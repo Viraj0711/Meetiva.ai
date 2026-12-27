@@ -10,10 +10,13 @@ import { Meeting, MeetingSummary, Transcript, Task, UpdateTaskRequest, MeetingPr
 import { formatDate } from '@/utils';
 import { getAccessToken } from '@/services/api.client';
 import { API_BASE_URL } from '@/services/api.config';
+import { useAppDispatch } from '@/store/hooks';
+import { addToast } from '@/store/slices/uiSlice';
 
 const MeetingDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [summary, setSummary] = useState<MeetingSummary | null>(null);
   const [transcript, setTranscript] = useState<Transcript | null>(null);
@@ -220,7 +223,10 @@ const MeetingDetail: React.FC = () => {
               const response = await fetch(`${API_BASE_URL}/meetings/${id}/minutes/export`, {
                 headers: { 'Authorization': `Bearer ${token}` },
               });
-              if (!response.ok) return;
+              if (!response.ok) {
+                dispatch(addToast({ type: 'error', message: 'Failed to download PDF', duration: 3000 }));
+                return;
+              }
               const blob = await response.blob();
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
@@ -228,7 +234,9 @@ const MeetingDetail: React.FC = () => {
               a.download = `${meeting?.title || 'meeting'}_minutes.pdf`;
               a.click();
               URL.revokeObjectURL(url);
-            } catch { /* ignore */ }
+            } catch {
+              dispatch(addToast({ type: 'error', message: 'Failed to download PDF', duration: 3000 }));
+            }
           }}>
             <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />

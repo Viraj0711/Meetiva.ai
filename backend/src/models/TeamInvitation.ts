@@ -23,7 +23,7 @@ const teamInvitationSchema = new Schema<ITeamInvitation>(
     invitedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     status: {
       type: String,
-      enum: ['PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED'],
+      enum: ['PENDING', 'ACCEPTED', 'REVOKED', 'DECLINED', 'EXPIRED'],
       default: 'PENDING',
     },
     expiresAt: { type: Date, required: true },

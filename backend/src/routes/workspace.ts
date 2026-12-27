@@ -14,14 +14,19 @@ const router = Router();
 router.param('id', validateObjectIdParam('id'));
 
 router.get('/overview', apiLimiter, authenticate, asyncHandler(async (req: AuthRequest, res: Response) => {
-  const memberships = await TeamMember.find({ userId: new Types.ObjectId(req.userId!) })
+  // Only approved memberships count — a PENDING member awaiting lead approval
+  // must not see the team's meetings and deadlines yet.
+  const memberships = await TeamMember.find({
+    userId: new Types.ObjectId(req.userId!),
+    status: 'ACCEPTED',
+  })
     .select('teamId')
     .lean();
 
   const teamIds = memberships.map((m) => m.teamId);
 
   const teamMembers = teamIds.length
-    ? await TeamMember.find({ teamId: { $in: teamIds } })
+    ? await TeamMember.find({ teamId: { $in: teamIds }, status: 'ACCEPTED' })
         .select('userId')
         .lean()
     : [{ userId: new Types.ObjectId(req.userId!) }];

@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import z from 'zod';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { requireOrgRole, requireOrgAccess, canManageProject } from '../middleware/authorizeOrg';
+import { requireOrgRole, canManageProject } from '../middleware/authorizeOrg';
 import { apiLimiter } from '../lib/rateLimiters';
 import { validate } from '../lib/validation';
 import { asyncHandler } from '../lib/errors';
@@ -219,6 +219,11 @@ router.post(
     const project = await Project.findById(req.params.id).lean();
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
+    }
+
+    // The requesting admin must belong to the project's organization
+    if (req.userOrg!.organizationId !== project.organizationId.toString()) {
+      return res.status(403).json({ message: 'Access denied: different organization' });
     }
 
     // Verify the user is in the same org and is a manager

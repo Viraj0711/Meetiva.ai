@@ -5,7 +5,7 @@
  *   - Model creation & querying (User, Meeting, Team, Task, etc.)
  *   - ObjectId references and populate()
  *   - Cascade deletes (Meeting → Transcript, Team → TeamMember)
- *   - Subscription service (checkMeetingCredits, incrementMeetingCount)
+ *   - Subscription service (checkMeetingCredits claim/refund)
  *   - Meeting status sync (syncMeetingStatusFromTasks)
  *   - Unique constraints and validation
  *
@@ -35,7 +35,7 @@ import GoogleCalendarAuth from '../models/GoogleCalendarAuth';
 // ── Services ────────────────────────────────────────────────────────────────
 import {
   checkMeetingCredits,
-  incrementMeetingCount,
+  refundMeetingCredit,
   hasActiveSubscription,
   ensureMeetingCountReset,
 } from '../lib/subscription';
@@ -273,13 +273,15 @@ async function run(): Promise<void> {
       meetingCountThisMonth: 0,
     });
 
-    // FREE tier can upload up to 5 meetings
+    // FREE tier: checkMeetingCredits claims a credit atomically
     await checkMeetingCredits(user._id.toString());
-    assert(true, 'checkMeetingCredits passes for FREE with 0 meetings');
+    const afterClaim = await User.findById(user._id).lean();
+    assert(afterClaim!.meetingCountThisMonth === 1, 'checkMeetingCredits claims one credit');
 
-    await incrementMeetingCount(user._id.toString());
-    const afterInc = await User.findById(user._id).lean();
-    assert(afterInc!.meetingCountThisMonth === 1, 'incrementMeetingCount increases counter');
+    // refundMeetingCredit returns it
+    await refundMeetingCredit(user._id.toString());
+    const afterRefund = await User.findById(user._id).lean();
+    assert(afterRefund!.meetingCountThisMonth === 0, 'refundMeetingCredit returns the credit');
 
     // Set to 5 meetings (limit) and verify checkMeetingCredits throws
     await User.findByIdAndUpdate(user._id, { $set: { meetingCountThisMonth: 5 } });
@@ -301,7 +303,26 @@ async function run(): Promise<void> {
       },
     });
     await checkMeetingCredits(user._id.toString());
-    assert(true, 'PRO tier passes checkMeetingCredits even with 100 meetings');
+    const afterTeam = await User.findById(user._id).lean();
+    assert(afterTeam!.meetingCountThisMonth === 101, 'TEAM tier passes checkMeetingCredits even with 100 meetings');
+
+    // Concurrent claims cannot exceed the limit: exactly 5 of 8 win the
+    // conditional $inc, and the counter stops at the limit.
+    await User.findByIdAndUpdate(user._id, {
+      $set: { subscriptionTier: 'FREE', meetingCountThisMonth: 0 },
+    });
+    await checkMeetingCredits(user._id.toString()); // warm up meetingCountResetAt so concurrent calls skip the reset
+    await refundMeetingCredit(user._id.toString());
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, () => checkMeetingCredits(user._id.toString()))
+    );
+    const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+    const afterConcurrent = await User.findById(user._id).lean();
+    assert(succeeded === 5, `Exactly 5 of 8 concurrent claims succeed (got ${succeeded})`);
+    assert(
+      afterConcurrent!.meetingCountThisMonth === 5,
+      `Counter stopped at the limit (got ${afterConcurrent!.meetingCountThisMonth})`
+    );
 
     // ensureMeetingCountReset resets counter when month changes
     await User.findByIdAndUpdate(user._id, {

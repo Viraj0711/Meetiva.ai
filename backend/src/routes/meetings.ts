@@ -31,12 +31,12 @@ import {
   sanitize,
 } from '../lib/validation';
 import { asyncHandler, AppError } from '../lib/errors';
-import { checkMeetingCredits, incrementMeetingCount } from '../lib/subscription';
+import { checkMeetingCredits, refundMeetingCredit } from '../lib/subscription';
+import { getTeamScopedFilter } from '../lib/scopeFilter';
 import Meeting, { IMeeting } from '../models/Meeting';
 import MeetingSummary from '../models/MeetingSummary';
 import Transcript from '../models/Transcript';
 import Task from '../models/ActionItem';
-import TeamMember from '../models/TeamMember';
 import mongoose, { Types } from 'mongoose';
 import PDFDocument from 'pdfkit';
 
@@ -62,67 +62,8 @@ const handleMulterError = (err: any, _req: Request, _res: Response, next: NextFu
 };
 
 // Helper to get the appropriate filter based on user's role
-const getMeetingsFilter = async (req: AuthRequest, teamId?: string): Promise<Record<string, any>> => {
-  // Super Admin and Admin can see all meetings in their organization
-  if (req.userOrg?.orgRole === 'super_admin' || req.userOrg?.orgRole === 'admin') {
-    if (req.userOrg.orgRole === 'admin' && req.userOrg.organizationId) {
-      return { organizationId: new Types.ObjectId(req.userOrg.organizationId) };
-    }
-    // Super admin sees everything
-    return {};
-  }
-
-  // If a specific teamId is provided, filter by that team's members
-  if (teamId) {
-    // Verify user is a member of this team
-    const membership = req.userTeams?.find(t => t.teamId === teamId);
-    if (!membership) {
-      return { userId: new Types.ObjectId(req.userId!) };
-    }
-
-    // Get all members of this team
-    const teamMembers = await TeamMember.find({ teamId: new Types.ObjectId(teamId) })
-      .select('userId')
-      .lean();
-    
-    const memberUserIds = teamMembers.map(tm => tm.userId);
-    return { userId: { $in: memberUserIds } };
-  }
-
-  // For members or users with no team membership, only show their own meetings
-  if (!req.userTeams || req.userTeams.length === 0) {
-    return { userId: new Types.ObjectId(req.userId!) };
-  }
-
-  // Check if user is MANAGER or LEAD in any team
-  const isManagerOrLead = req.userTeams.some(team =>
-    team.role === 'MANAGER' || team.role === 'LEAD'
-  );
-
-  if (!isManagerOrLead) {
-    return { userId: new Types.ObjectId(req.userId!) };
-  }
-
-  // User is MANAGER or LEAD - fetch all team members from their teams
-  const teamIds = req.userTeams
-    .filter(team => team.role === 'MANAGER' || team.role === 'LEAD')
-    .map(team => new Types.ObjectId(team.teamId));
-
-  if (teamIds.length === 0) {
-    return { userId: new Types.ObjectId(req.userId!) };
-  }
-
-  const teamMembers = await TeamMember.find({ teamId: { $in: teamIds } })
-    .select('userId')
-    .lean();
-
-  const memberUserIds = Array.from(new Set([
-    new Types.ObjectId(req.userId!),
-    ...teamMembers.map(tm => tm.userId),
-  ]));
-
-  return { userId: { $in: memberUserIds } };
-};
+const getMeetingsFilter = async (req: AuthRequest, teamId?: string): Promise<Record<string, any>> =>
+  getTeamScopedFilter(req, teamId, { orgAdminScope: true });
 
 router.get('/stats', apiLimiter, authenticate, asyncHandler(async (req: AuthRequest, res: Response) => {
   const { teamId } = req.query as { teamId?: string };
@@ -385,22 +326,28 @@ router.post('/upload', uploadLimiter, authenticate, upload.single('file'), handl
     });
   }
 
-  // ── Step 1b: check meeting credits (before persisting) ─────────────────
+  // ── Step 1b: check meeting credits (before persisting; claims a credit) ──
   await checkMeetingCredits(req.userId!);
 
   // ── Step 2: persist meeting record ───────────────────────────────────────
-  const createdMeeting = await Meeting.create({
-    title,
-    description,
-    participants,
-    status: 'processing',
-    processingProgress: transcribedByWhisper ? 50 : 20,
-    userId: new Types.ObjectId(req.userId!),
-    // If user is on corporate profile, link the meeting to their org
-    organizationId: req.userOrg?.orgRole && req.userOrg.orgRole !== 'super_admin' && req.userOrg.organizationId
-      ? new Types.ObjectId(req.userOrg.organizationId)
-      : null,
-  });
+  let createdMeeting;
+  try {
+    createdMeeting = await Meeting.create({
+      title,
+      description,
+      participants,
+      status: 'processing',
+      processingProgress: transcribedByWhisper ? 50 : 20,
+      userId: new Types.ObjectId(req.userId!),
+      // If user is on corporate profile, link the meeting to their org
+      organizationId: req.userOrg?.orgRole && req.userOrg.orgRole !== 'super_admin' && req.userOrg.organizationId
+        ? new Types.ObjectId(req.userOrg.organizationId)
+        : null,
+    });
+  } catch (err) {
+    await refundMeetingCredit(req.userId!);
+    throw err;
+  }
 
   // ── Step 2b: persist the raw file to Firebase Storage (optional) ─────────
   // The transcript is always stored in MongoDB; the original audio/video/text
@@ -448,7 +395,6 @@ router.post('/upload', uploadLimiter, authenticate, upload.single('file'), handl
 
     // ── Step 3b: auto-generate Summary (not Minutes/Tasks — those are manual) ──
     const summaryMode = typeof req.body.summaryMode === 'string' ? req.body.summaryMode : undefined;
-    console.log('[upload] summaryMode received:', summaryMode, '| req.body keys:', Object.keys(req.body || {}));
     const fullSummary = await generateSummaryOnly(transcriptText, summaryMode).catch(() => '');
     if (fullSummary) {
       await MeetingSummary.findOneAndUpdate(
@@ -466,11 +412,9 @@ router.post('/upload', uploadLimiter, authenticate, upload.single('file'), handl
   } catch (err) {
     // The cascade pre-hook on findByIdAndDelete removes the stored file too.
     await Meeting.findByIdAndDelete(createdMeeting._id);
+    await refundMeetingCredit(req.userId!);
     throw err;
   }
-
-  // ── Step 4: increment meeting counter ────────────────────────────────────
-  await incrementMeetingCount(req.userId!);
 
   const meeting = await Meeting.findById(createdMeeting._id).lean();
 
@@ -551,23 +495,25 @@ router.post('/:id/process', apiLimiter, authenticate, validate(processSchema), a
     }
 
     if (mode === 'tasks' || mode === 'both') {
-      // Replace all tasks for this meeting
-      await Task.deleteMany({ meetingId: meeting._id });
-      if (analysis.tasks.length > 0) {
-        await Task.insertMany(
-          analysis.tasks.map((task) => ({
-            meetingId: meeting._id,
-            userId: new Types.ObjectId(req.userId!),
-            title: task.title,
-            description: task.description,
-            assignee: task.assignee,
-            dueDate: task.dueDate ? new Date(task.dueDate) : null,
-            priority: (task.priority as MeetingPriority) || 'medium',
-            status: (task.status as TaskStatus) || 'pending',
-            tags: task.tags || [],
-          }))
-        );
+      // Insert the new tasks first, then delete only the old ones — if a
+      // write fails partway, the previous task list survives instead of
+      // being destroyed with nothing to replace it.
+      const newTasks = analysis.tasks.map((task) => ({
+        meetingId: meeting._id,
+        userId: new Types.ObjectId(req.userId!),
+        title: task.title,
+        description: task.description,
+        assignee: task.assignee,
+        dueDate: task.dueDate ? new Date(task.dueDate) : null,
+        priority: (task.priority as MeetingPriority) || 'medium',
+        status: (task.status as TaskStatus) || 'pending',
+        tags: task.tags || [],
+      }));
+      let insertedIds: Types.ObjectId[] = [];
+      if (newTasks.length > 0) {
+        insertedIds = (await Task.insertMany(newTasks)).map((t) => t._id);
       }
+      await Task.deleteMany({ meetingId: meeting._id, _id: { $nin: insertedIds } });
     }
 
     await Meeting.findByIdAndUpdate(meeting._id, { status: 'completed', processingProgress: 100, completedAt: new Date() });
@@ -917,23 +863,26 @@ router.post('/', apiLimiter, authenticate, validate(createMeetingSchema), asyncH
 
   const { title, description, duration, participants } = req.body as z.infer<typeof createMeetingSchema>;
 
-  const meeting = await Meeting.create({
-    title,
-    description,
-    duration,
-    participants: participants,
-    userId: new Types.ObjectId(req.userId!),
-    // If user is on corporate profile, link the meeting to their org
-    organizationId: req.userOrg?.orgRole && req.userOrg.orgRole !== 'super_admin' && req.userOrg.organizationId
-      ? new Types.ObjectId(req.userOrg.organizationId)
-      : null,
-    status: 'completed',
-    processingProgress: 100,
-    completedAt: new Date(),
-  });
-
-  // Increment meeting counter
-  await incrementMeetingCount(req.userId!);
+  let meeting;
+  try {
+    meeting = await Meeting.create({
+      title,
+      description,
+      duration,
+      participants: participants,
+      userId: new Types.ObjectId(req.userId!),
+      // If user is on corporate profile, link the meeting to their org
+      organizationId: req.userOrg?.orgRole && req.userOrg.orgRole !== 'super_admin' && req.userOrg.organizationId
+        ? new Types.ObjectId(req.userOrg.organizationId)
+        : null,
+      status: 'completed',
+      processingProgress: 100,
+      completedAt: new Date(),
+    });
+  } catch (err) {
+    await refundMeetingCredit(req.userId!);
+    throw err;
+  }
 
   res.status(201).json({ ...meeting.toObject(), id: meeting._id.toString() });
 }));
@@ -960,7 +909,10 @@ router.patch('/:id', apiLimiter, authenticate, validate(updateMeetingSchema), as
 
   await Meeting.findByIdAndUpdate(req.params.id, { $set: updateData });
 
-  await syncMeetingStatusFromTasks(req.params.id as string);
+  // Don't let task counts clobber a status the user just set explicitly
+  if (status === undefined) {
+    await syncMeetingStatusFromTasks(req.params.id as string);
+  }
 
   const refreshed = await Meeting.findById(req.params.id).lean();
 

@@ -49,6 +49,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   if (user && user.hasPassword === false && !window.location.pathname.includes('/dashboard/profile')) {
     return <Navigate to="/dashboard/profile" replace />;
   }
+
+  // Org-invited users must change their temporary password via Profile page
+  if (user && user.forcePasswordChange && !window.location.pathname.includes('/dashboard/profile')) {
+    return <Navigate to="/dashboard/profile" replace />;
+  }
   
   return <>{children}</>;
 };

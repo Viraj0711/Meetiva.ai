@@ -2,6 +2,7 @@ import type { NotificationType } from '../lib/shared';
 import Task from '../models/ActionItem';
 import Notification from '../models/Notification';
 import mongoose from 'mongoose';
+import nodemailer from 'nodemailer';
 import { createLogger } from '../lib/logger';
 
 const log = createLogger('meetiva:deadline');
@@ -46,8 +47,38 @@ const createInAppReminderNotifications = async () => {
   );
 
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
+    const smtpUser = process.env.SMTP_USER;
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: process.env.SMTP_PORT === '465',
+      auth: {
+        user: smtpUser,
+        pass: process.env.SMTP_PASSWORD,
+      },
+    } as Parameters<typeof nodemailer.createTransport>[0]);
+
     for (const item of dueSoonItems) {
-      log.info('Deadline reminder queued for email', { email: (item.userId as any)?.email });
+      const email = (item.userId as any)?.email;
+      if (!email) {
+        continue;
+      }
+      const meetingTitle = (item.meetingId as any)?.title || 'Unknown';
+      const dueAt = item.dueDate ? item.dueDate.toISOString() : 'soon';
+      try {
+        await transporter.sendMail({
+          from: process.env.EMAIL_FROM || smtpUser || 'noreply@meetiva.ai',
+          to: email,
+          subject: `Deadline reminder: ${item.title}`,
+          text: `Hi ${(item.userId as any)?.name || 'there'},\n\n"${item.title}" from meeting "${meetingTitle}" is due by ${dueAt}.\n\n— Meetiva`,
+        });
+        log.info('Deadline reminder sent', { email });
+      } catch (error) {
+        log.warn('Failed to send deadline reminder email', {
+          email,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
   }
 };
