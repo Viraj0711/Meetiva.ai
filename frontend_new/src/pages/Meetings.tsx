@@ -72,7 +72,7 @@ export default function Meetings() {
     <div className="container py-[40px] lg:py-[80px]">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-[24px] mb-[40px]">
         <div>
-          <h1 className="font-display font-light tracking-display text-ink text-[1.75rem]">Meetings</h1>
+          <h1 className="font-display font-light tracking-display text-ink text-[var(--text-2xl)]">Meetings</h1>
           <p className="text-[var(--color-ink-2)] text-sm mt-[8px]">
             All your meetings and their processing status.
           </p>

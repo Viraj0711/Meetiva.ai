@@ -28,4 +28,18 @@
   --space-xl: var(--space-xl);
   --space-2xl: var(--space-2xl);
   --space-3xl: var(--space-3xl);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-md: var(--text-md);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --glass-bg: var(--glass-bg);
+  --glass-border: var(--glass-border);
+  --glass-blur: var(--glass-blur);
+  --glass-blur-strong: var(--glass-blur-strong);
+  --ambient-accent: var(--ambient-accent);
+  --ambient-accent-soft: var(--ambient-accent-soft);
+  --ambient-ink: var(--ambient-ink);
 }
