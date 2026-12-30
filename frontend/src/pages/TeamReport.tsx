@@ -7,6 +7,7 @@ import { selectIsManagerOrLead, selectUserTeams } from '@/store/selectors/authSe
 import { meetingService, taskService } from '@/services';
 import { Meeting, Task, MeetingStats } from '@/types';
 import { formatDate } from '@/utils';
+import AnimatedList from '@/components/AnimatedList';
 
 interface TeamMemberStats {
   userId: string;
@@ -236,27 +237,17 @@ const TeamReport: React.FC = () => {
           <h2 className="text-xl font-semibold text-white mb-4">
             Top Participants
           </h2>
-          <div className="space-y-3">
-            {stats.topParticipants.map((participant, index) => (
-              <div key={index} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-white/[0.06] text-cyan-300 flex items-center justify-center text-sm font-bold text-cyan-300">
-                    {index + 1}
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">
-                      {participant.name}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="font-semibold text-white">
-                    {participant.meetingCount} meetings
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <AnimatedList
+            theme="dark"
+            frame={false}
+            width="100%"
+            items={stats.topParticipants.map((participant, index) => ({
+              id: index,
+              icon: <span className="text-sm font-bold text-cyan-300">{index + 1}</span>,
+              title: participant.name,
+              meta: `${participant.meetingCount} meetings`,
+            }))}
+          />
         </Card>
       )}
 

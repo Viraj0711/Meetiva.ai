@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Meeting } from '@/types';
 import { useMeetings, useMeetingStats, useTasks } from '@/hooks/useMeetings';
 import { FileText, Clock, Check, Activity } from 'lucide-react';
+import CountUp from '@/components/CountUp';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip,
@@ -139,7 +140,7 @@ const Analytics: React.FC = () => {
             iconBg="#EDE9FF"
             iconColor="#5B3FD6"
             label="MEETINGS THIS MONTH"
-            value={String(totalMeetings)}
+            value={<CountUp to={totalMeetings} />}
             trend={`+${Math.min(totalMeetings, 3)} vs last month`}
             trendUp
           />
@@ -148,7 +149,7 @@ const Analytics: React.FC = () => {
             iconBg="#EDE9FF"
             iconColor="#5B3FD6"
             label="HOURS SAVED"
-            value={`${hoursSaved}h`}
+            value={<CountUp to={parseFloat(hoursSaved)} suffix="h" decimals={1} />}
             trend={`+${(parseFloat(hoursSaved) * 0.1).toFixed(1)}h vs last month`}
             trendUp
           />
@@ -157,7 +158,7 @@ const Analytics: React.FC = () => {
             iconBg="#EDE9FF"
             iconColor="#5B3FD6"
             label="TASKS COMPLETED"
-            value={String(completedActions)}
+            value={<CountUp to={completedActions} />}
             trend={`+${Math.min(completedActions, 12)} vs last month`}
             trendUp
           />
@@ -166,7 +167,7 @@ const Analytics: React.FC = () => {
             iconBg="#FDE8EF"
             iconColor="#EC4899"
             label="AVG MEETING LENGTH"
-            value={`${Math.round(avgDuration)} min`}
+            value={<CountUp to={Math.round(avgDuration)} suffix=" min" />}
             trend={`-${Math.min(4, Math.round(avgDuration * 0.1))} min vs last month`}
             trendUp={false}
           />
@@ -286,7 +287,7 @@ function StatCard({ icon, iconBg, iconColor, label, value, trend, trendUp }: {
   iconBg: string;
   iconColor: string;
   label: string;
-  value: string;
+  value: React.ReactNode;
   trend: string;
   trendUp: boolean;
 }) {

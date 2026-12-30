@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import SpotlightCard from '@/components/SpotlightCard';
 
 const plans = [
   {
@@ -68,9 +69,13 @@ const PricingPage: React.FC = () => {
 
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
           {plans.map((plan, index) => (
-            <motion.div key={plan.name} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ delay: index * 0.08 }} whileHover={{ y: -6 }}>
-              <Card className={`relative h-full p-7 ${plan.highlighted ? 'border-white/20 bg-[linear-gradient(180deg,rgba(91,63,214,0.18),rgba(255,255,255,0.04))] shadow-[0_40px_120px_rgba(91,63,214,0.16)]' : ''}`}>
-                {plan.highlighted && <div className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-gradient-primary px-4 py-1 text-xs font-semibold text-white">Most popular</div>}
+            <motion.div key={plan.name} className="relative" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ delay: index * 0.08 }} whileHover={{ y: -6 }}>
+              <SpotlightCard
+                theme="dark"
+                spotlightColor="#8B5CF6"
+                className="h-full"
+                style={plan.highlighted ? { background: 'linear-gradient(180deg, rgba(91,63,214,0.18), rgba(255,255,255,0.04))', boxShadow: '0 40px 120px rgba(91,63,214,0.16)' } : undefined}
+              >
                 <div className="space-y-3">
                   <h3 className="text-2xl font-semibold text-white">{plan.name}</h3>
                   <p className="text-sm leading-7 text-white/60">{plan.description}</p>
@@ -93,7 +98,8 @@ const PricingPage: React.FC = () => {
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
-              </Card>
+              </SpotlightCard>
+              {plan.highlighted && <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-gradient-primary px-4 py-1 text-xs font-semibold text-white">Most popular</div>}
             </motion.div>
           ))}
         </div>
