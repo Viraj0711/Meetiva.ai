@@ -35,7 +35,7 @@ const plans = [
 
 const PricingPage: React.FC = () => {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+    <div className="dark relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(91,63,214,0.18),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(244,114,182,0.16),transparent_26%)]" />
       <div className="absolute inset-0 fine-grid opacity-35" />
 
