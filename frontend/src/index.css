@@ -522,6 +522,11 @@
     -webkit-text-fill-color: transparent;
   }
 
+  /* Used by badges/icons/buttons; was referenced but never defined, so it rendered no background */
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+  }
+
   /* Mobile bottom nav safe area */
   .safe-area-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0);
