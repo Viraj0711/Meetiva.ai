@@ -25,6 +25,7 @@ import { requestLogger } from './lib/requestLogger';
 import { errorHandler } from './middleware/errorHandler';
 import { connectMongoose, disconnectMongoose, requireDb } from './lib/mongoose';
 import { applyQuerySafetyPlugin } from './lib/querySafetyPlugin';
+import { applyUserFilterPluginStatic } from './lib/userFilterPlugin';
 import { disconnectRedis } from './lib/redis';
 import { createLogger } from './lib/logger';
 
@@ -139,6 +140,13 @@ const server = app.listen(PORT, '0.0.0.0', async () => {
 
   await connectMongoose();
   applyQuerySafetyPlugin();
+
+/**
+ * Apply Row Level Security plugin to key models.
+ * This automatically filters queries by authenticated userId.
+ * Must be called after applyQuerySafetyPlugin().
+ */
+applyUserFilterPluginStatic.applyToModels();
   startDeadlineNotifier();
   startRefreshTokenCleanup();
 

@@ -5,7 +5,7 @@ type Size = 'sm' | 'md' | 'lg';
 const sizeMap: Record<Size, string> = {
   sm: 'px-3 py-1.5 text-xs h-8',
   md: 'px-4 py-2 text-sm h-10',
-  lg: 'px-6 py-3 text-base h-12',
+  lg: 'px-6 py-2.5 text-sm h-10',
 };
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -29,18 +29,18 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       </>
     );
 
-    const baseClasses = 'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    const baseClasses = 'inline-flex items-center justify-center gap-2 font-medium transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
     const variants = {
-      default: 'bg-primary text-primary-foreground hover:bg-primary-hover/90 active:scale-[0.985] shadow-sm shadow-primary/20',
-      primary: 'bg-primary text-primary-foreground hover:bg-primary-hover/90 active:scale-[0.985] shadow-sm shadow-primary/20',
-      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary-muted active:scale-[0.985] border border-border',
-      ghost: 'text-foreground hover:bg-muted active:scale-[0.985]',
-      outline: 'border-2 border-primary text-primary bg-transparent hover:bg-primary-muted active:scale-[0.985]',
-      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:scale-[0.985] shadow-sm shadow-destructive/20',
+      default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+      primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary-muted border border-border',
+      ghost: 'text-foreground hover:bg-muted',
+      outline: 'border border-primary text-primary bg-transparent hover:bg-primary-muted',
+      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
       link: 'text-primary underline-offset-2 hover:underline px-0 h-auto',
-      info: 'bg-accent text-accent-foreground hover:bg-accent-hover/90 active:scale-[0.985] shadow-sm shadow-accent/20',
-      warning: 'bg-warning text-warning-foreground hover:bg-warning/90 active:scale-[0.985] shadow-sm shadow-warning/20',
+      info: 'bg-accent text-accent-foreground hover:bg-accent-hover/90',
+      warning: 'bg-warning text-warning-foreground hover:bg-warning/90',
     };
 
     return (

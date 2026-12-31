@@ -21,19 +21,18 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         onMouseEnter={() => isInteractive && setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`
-          bg-card border border-border rounded-2xl
+          bg-card border border-border rounded-xl
           ${padding ? 'p-6' : ''}
           ${isInteractive ? 'cursor-pointer' : ''}
-          ${hover ? 'hover-lift transition-shadow duration-normal ease-out' : ''}
+          ${hover ? 'transition-shadow duration-normal ease-out' : ''}
           ${className}
         `}
         style={{
           boxShadow: isHovered
-            ? '0 4px 12px rgba(0,0,0,0.05), 0 12px 24px rgba(124,58,237,0.12)'
-            : '0 1px 2px rgba(0,0,0,0.03), 0 1px 4px rgba(124,58,237,0.05)',
-          borderColor: isHovered ? 'rgba(124,58,237,0.3)' : undefined,
-          transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
-          transition: 'box-shadow var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out)',
+            ? '0 2px 8px rgba(0,0,0,0.06)'
+            : '0 1px 2px rgba(0,0,0,0.04)',
+          borderColor: isHovered ? 'var(--border)' : undefined,
+          transition: 'box-shadow var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out)',
         }}
       >
         {children}
@@ -55,7 +54,7 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttribut
   ({ className = '', ...props }, ref) => (
     <h3
       ref={ref}
-      className={`font-display font-semibold text-foreground tracking-tight ${className}`}
+      className={`font-medium text-foreground tracking-tight ${className}`}
       {...props}
     />
   )

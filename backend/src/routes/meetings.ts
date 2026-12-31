@@ -39,6 +39,7 @@ import Transcript from '../models/Transcript';
 import Task from '../models/ActionItem';
 import mongoose, { Types } from 'mongoose';
 import PDFDocument from 'pdfkit';
+import { withUserFilter, getUserIdFromReq } from '../lib/userFilterPlugin';
 
 const router = Router();
 
@@ -65,7 +66,7 @@ const handleMulterError = (err: any, _req: Request, _res: Response, next: NextFu
 const getMeetingsFilter = async (req: AuthRequest, teamId?: string): Promise<Record<string, any>> =>
   getTeamScopedFilter(req, teamId, { orgAdminScope: true });
 
-router.get('/stats', apiLimiter, authenticate, asyncHandler(async (req: AuthRequest, res: Response) => {
+router.get('/stats', apiLimiter, authenticate, withUserFilter({ userId: getUserIdFromReq }), asyncHandler(async (req: AuthRequest, res: Response) => {
   const { teamId } = req.query as { teamId?: string };
   const filter = await getMeetingsFilter(req, teamId);
   const now = new Date();
