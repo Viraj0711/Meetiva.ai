@@ -15,7 +15,7 @@
     "lint:security": "npx tsx scripts/check-input-safety.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.4.0",
+    "@hookform/resolvers": "^7.0.37",
     "@hugeicons/core-free-icons": "^4.5.1",
     "@hugeicons/react": "^1.1.11",
     "@meetiva/shared-types": "*",
