@@ -89,7 +89,7 @@ Optional but needed for full functionality:
 
 - **Frontend:** Jest in `frontend/src/__tests__/`. Test files: `*.test.{ts,tsx}`. Setup file: `src/__tests__/setup.ts`.
 - **Backend:** Ad-hoc test scripts in `backend/src/tests/` and `backend/tests/`. Run with `tsx <file>`. Uses `mongodb-memory-server` for DB tests.
-- **No CI workflow** in the repo.
+- **CI:** GitHub Actions in `.github/workflows/` — `CI.yml` (gitleaks secret scan, frontend/backend typecheck, tests, build) and `codeql.yml` (CodeQL analysis).
 
 ## Pre-commit Checks (CI must stay green)
 

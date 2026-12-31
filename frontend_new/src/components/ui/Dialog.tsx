@@ -116,7 +116,7 @@ export interface DialogHeaderProps {
   children: React.ReactNode;
 }
 export const DialogHeader: React.FC<DialogHeaderProps> = ({ className = '', children }) => (
-  <div className={cn('flex flex-col space-y-1.5', className)}>{children}</div>
+  <div className={cn('flex flex-col space-y-2', className)}>{children}</div>
 );
 DialogHeader.displayName = 'DialogHeader';
 

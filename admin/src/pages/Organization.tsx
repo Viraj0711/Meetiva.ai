@@ -34,6 +34,9 @@ export function Organization() {
   const [showAddAdmin, setShowAddAdmin] = useState(false);
   const [addAdminForm, setAddAdminForm] = useState({ email: "", name: "" });
   const [addAdminResult, setAddAdminResult] = useState<{ tempPassword: string } | null>(null);
+  const [allocatingSeats, setAllocatingSeats] = useState<Record<string, boolean>>({});
+  const [allocateSeatLimit, setAllocateSeatLimit] = useState<Record<string, string>>({});
+  const [requestingSeats, setRequestingSeats] = useState(false);
   const [showCreateProject, setShowCreateProject] = useState(false);
   const [projectForm, setProjectForm] = useState({ name: "", description: "" });
   const [showInviteManager, setShowInviteManager] = useState<string | null>(null);
@@ -190,6 +193,39 @@ export function Organization() {
     }
   };
 
+  const handleAllocateSeats = async (orgId: string) => {
+    const limit = allocateSeatLimit[orgId];
+    if (!limit || isNaN(Number(limit))) {
+      toast.error("Please enter a valid seat limit");
+      return;
+    }
+    setAllocatingSeats(prev => ({ ...prev, [orgId]: true }));
+    try {
+      await organizationsApi.allocateSeats(orgId, Number(limit));
+      setAllocateSeatLimit(prev => { const next = { ...prev }; delete next[orgId]; return next; });
+      setOrganizations(prev => prev.map(o => o.id === orgId ? { ...o, seatLimit: Number(limit), seatIncreaseRequested: false } : o));
+      setSelectedOrg(prev => prev && prev.id === orgId ? { ...prev, seatLimit: Number(limit), seatIncreaseRequested: false } : prev);
+      toast.success(`Seat limit set to ${limit}`);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to allocate seats");
+    } finally {
+      setAllocatingSeats(prev => { const next = { ...prev }; delete next[orgId]; return next; });
+    }
+  };
+
+  const handleRequestSeats = async (orgId: string) => {
+    setRequestingSeats(true);
+    try {
+      await organizationsApi.requestSeats(orgId);
+      setOrganizations(prev => prev.map(o => o.id === orgId ? { ...o, seatIncreaseRequested: true } : o));
+      toast.success("Seat increase request submitted");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to request seats");
+    } finally {
+      setRequestingSeats(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center min-h-[60vh]">
@@ -250,7 +286,7 @@ export function Organization() {
                   </td>
                   <td className="px-5 py-4 text-sm text-[#64748B]">{org.contactEmail || "—"}</td>
                   <td className="px-5 py-4"><span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_COLORS[org.status] ?? "bg-gray-50 text-gray-600"}`}>{org.status}</span></td>
-                  <td className="px-5 py-4 text-sm text-[#0F172A]">{org.seatsUsed}/{org.seatLimit}</td>
+                  <td className="px-5 py-4 text-sm text-[#0F172A]">{org.seatsUsed}/{org.seatLimit}{org.seatIncreaseRequested && ' <span className="text-xs text-orange-600">(request pending)</span>'}</td>
                   <td className="px-5 py-4 text-sm text-[#94A3B8]">{new Date(org.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
@@ -266,7 +302,7 @@ export function Organization() {
                 </tr>
               ))}
               {organizations.length === 0 && (
-                <tr><td colSpan={6} className="px-5 py-12 text-center text-sm text-[#94A3B8]">No organizations found</td></tr>
+                <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-[#94A3B8]">No organizations found</td></tr>
               )}
             </tbody>
           </table>
@@ -292,14 +328,43 @@ export function Organization() {
         </div>
         <div className="flex items-center gap-3">
           {isSuperAdmin && selectedOrg && (
-            <button onClick={() => setShowAddAdmin(true)} className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-xl text-sm font-semibold shadow-sm shadow-purple-500/25 hover:shadow-md transition-all">
-              <Shield className="w-4 h-4" /> Add Admin
-            </button>
+            <>
+              <button onClick={() => setShowAddAdmin(true)} className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-xl text-sm font-semibold shadow-sm shadow-purple-500/25 hover:shadow-md transition-all">
+                <Shield className="w-4 h-4" /> Add Admin
+              </button>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  value={allocateSeatLimit[selectedOrg.id] || ''}
+                  onChange={(e) => setAllocateSeatLimit(prev => ({ ...prev, [selectedOrg.id]: e.target.value }))}
+                  className="w-16 px-2 py-1 bg-[#F8FDFE] border border-[#E5F4F7] rounded-lg text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#06B6D4]/20"
+                  placeholder="seat limit"
+                />
+                <button
+                  disabled={allocatingSeats[selectedOrg.id]}
+                  onClick={() => handleAllocateSeats(selectedOrg.id)}
+                  className="px-2.5 py-2 bg-[#06B6D4] text-white rounded-xl text-xs font-semibold hover:bg-[#0891B2] disabled:opacity-50 transition-all"
+                >
+                  {allocatingSeats[selectedOrg.id] ? 'Allocating...' : 'Set Seat Limit'}
+                </button>
+              </div>
+            </>
           )}
           {isAdmin && selectedOrg && (
-            <button onClick={() => setShowProvision(true)} className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#06B6D4] to-[#0891B2] text-white rounded-xl text-sm font-semibold shadow-sm shadow-[#06B6D4]/25 hover:shadow-md transition-all">
-              <UserPlus className="w-4 h-4" /> Provision User
-            </button>
+            <>
+              <button onClick={() => setShowProvision(true)} className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#06B6D4] to-[#0891B2] text-white rounded-xl text-sm font-semibold shadow-sm shadow-[#06B6D4]/25 hover:shadow-md transition-all">
+                <UserPlus className="w-4 h-4" /> Provision User
+              </button>
+              <button
+                disabled={requestingSeats || selectedOrg.seatIncreaseRequested}
+                onClick={() => handleRequestSeats(selectedOrg.id)}
+                className={`flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-white rounded-xl text-sm font-semibold shadow-sm shadow-[#F59E0B]/25 hover:shadow-md transition-all disabled:opacity-60 disabled:cursor-not-allowed`}
+              >
+                <Plus className="w-4 h-4" />
+                {selectedOrg.seatIncreaseRequested ? 'Increase Requested' : 'Request More Seats'}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -312,6 +377,7 @@ export function Organization() {
               { label: "Users", value: `${selectedOrg.seatsUsed}/${selectedOrg.seatLimit}`, icon: <Users className="w-5 h-5" />, color: "from-[#4F46E5] to-[#6366F1]" },
               { label: "Projects", value: orgProjects.length.toString(), icon: <Video className="w-5 h-5" />, color: "from-[#10B981] to-[#059669]" },
               { label: "Teams", value: orgProjects.reduce((acc, p) => acc, 0).toString(), icon: <HardDrive className="w-5 h-5" />, color: "from-[#F59E0B] to-[#D97706]" },
+              { label: "Remaining", value: `${selectedOrg.seatLimit - selectedOrg.seatsUsed}`, icon: <Plus className="w-5 h-5" />, color: "from-[#10B981] to-[#059669]" },
             ].map((s) => (
               <div key={s.label} className="bg-white rounded-2xl border border-[#E5F4F7] p-5 flex items-center gap-4">
                 <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${s.color} flex items-center justify-center text-white`}>{s.icon}</div>

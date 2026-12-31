@@ -46,6 +46,7 @@ import {
 } from '../lib/redis';
 import User from '../models/User';
 import TeamMember from '../models/TeamMember';
+import TeamInvitation from '../models/TeamInvitation';
 import RefreshToken from '../models/RefreshToken';
 import GoogleCalendarAuth from '../models/GoogleCalendarAuth';
 import Organization from '../models/Organization';
@@ -197,9 +198,14 @@ const validateAndRotateRefreshToken = async (
   }
 
   // ── Token rotation ─────────────────────────────────────────────────────
-  // Delete the old token and issue a new one. This ensures that if a refresh
-  // token is stolen, using it invalidates the old one.
-  await RefreshToken.deleteOne({ tokenHash });
+  // Keep the old token valid for a short grace window so a concurrent tab
+  // whose refresh was already in flight doesn't get logged out; it expires
+  // on its own shortly after.
+  // shortcut: a stolen refresh token stays usable for 30s after rotation; upgrade to token-family reuse detection if refresh theft becomes a concern
+  await RefreshToken.updateOne(
+    { tokenHash },
+    { $set: { expiresAt: new Date(Date.now() + 30_000) } }
+  );
   await createAndSetRefreshToken(res, stored.userId.toString());
 
   return stored.userId.toString();
@@ -241,8 +247,7 @@ const sendAuthResponse = async (
 // ── Auth routes ────────────────────────────────────────────────────────────
 
 // ── OTP generation helper ──────────────────────────────────────────────────
-const generateOtp = (): string =>
-  Math.floor(100000 + Math.random() * 900000).toString();
+const generateOtp = (): string => crypto.randomInt(100000, 1000000).toString();
 
 // ── SMTP email helper for verification OTP ─────────────────────────────────
 const sendVerificationEmail = async (email: string, otp: string): Promise<void> => {
@@ -302,6 +307,37 @@ router.post('/register',
     const { salt, hashedPassword } = await hashPassword(password);
 
     const user = await User.create({ email, name, hashedPassword, passwordSalt: salt });
+
+    // If this email was invited to team(s), join them automatically — the
+    // membership starts PENDING and still needs lead approval. Non-blocking:
+    // a failed link leaves the invitation PENDING for a later accept.
+    try {
+      const invitations = await TeamInvitation.find({
+        ...emailQueryFilter(rawEmail),
+        status: 'PENDING',
+        expiresAt: { $gt: new Date() },
+      }).lean();
+
+      for (const invitation of invitations) {
+        const existingMembership = await TeamMember.findOne({
+          userId: user._id,
+          teamId: invitation.teamId,
+        }).lean();
+        if (!existingMembership) {
+          await TeamMember.create({
+            userId: user._id,
+            teamId: invitation.teamId,
+            role: invitation.role,
+            status: 'PENDING',
+            invitedBy: invitation.invitedBy,
+            invitedAt: invitation.createdAt,
+          });
+        }
+        await TeamInvitation.updateOne({ _id: invitation._id }, { $set: { status: 'ACCEPTED' } });
+      }
+    } catch (err: any) {
+      console.error('[register] Failed to link team invitation for %s: %s', email, err.message);
+    }
 
     // Generate and send verification OTP
     // Email failure is non-blocking — user can still register and resend later.
@@ -481,7 +517,7 @@ router.post('/refresh', authLimiter, asyncHandler(async (req: Request, res: Resp
   }
 
   const user = await User.findById(userId)
-    .select('email name isActive isVerified hashedPassword createdAt updatedAt')
+    .select('email name isActive isVerified hashedPassword forcePasswordChange createdAt updatedAt')
     .lean();
   if (!user) {
     return res.status(401).json({ message: 'User not found' });
@@ -507,6 +543,7 @@ router.post('/refresh', authLimiter, asyncHandler(async (req: Request, res: Resp
       email: user.email,
       name: user.name,
       isVerified: user.isVerified,
+      forcePasswordChange: user.forcePasswordChange ?? false,
       hasPassword: Boolean(user.hashedPassword),
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString(),

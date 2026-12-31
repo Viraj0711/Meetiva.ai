@@ -56,7 +56,7 @@ export function Sidebar({ className }: { className?: string }) {
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-1.5 py-2 space-y-1 shrink-0" aria-label="Dashboard navigation">
+      <nav className="flex-1 overflow-y-auto px-1.5 py-2 space-y-2 shrink-0" aria-label="Dashboard navigation">
         {NAV.map((item) => {
           const isActive = active(item.href);
           return (

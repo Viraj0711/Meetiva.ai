@@ -5,6 +5,7 @@ import { isAuthenticated } from '@/lib/auth';
 const Landing = lazy(() => import('@/pages/Landing'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
+const MainLayout = lazy(() => import('@/components/layout/MainLayout'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const Meetings = lazy(() => import('@/pages/Meetings'));
 const MeetingDetail = lazy(() => import('@/pages/MeetingDetail'));
@@ -25,12 +26,14 @@ export const routes = (
     <Route path="/login" element={<Suspense fallback={null}><Login /></Suspense>} />
     <Route path="/register" element={<Suspense fallback={null}><Register /></Suspense>} />
     <Route element={<ProtectedRoute />}>
-      <Route path="/dashboard" element={<Suspense fallback={null}><Dashboard /></Suspense>} />
-      <Route path="/meetings" element={<Suspense fallback={null}><Meetings /></Suspense>} />
-      <Route path="/meetings/:id" element={<Suspense fallback={null}><MeetingDetail /></Suspense>} />
-      <Route path="/tasks" element={<Suspense fallback={null}><Tasks /></Suspense>} />
-      <Route path="/workspace" element={<Suspense fallback={null}><Workspace /></Suspense>} />
-      <Route path="/settings" element={<Suspense fallback={null}><Settings /></Suspense>} />
+      <Route element={<MainLayout />}>
+        <Route path="/dashboard" element={<Suspense fallback={null}><Dashboard /></Suspense>} />
+        <Route path="/meetings" element={<Suspense fallback={null}><Meetings /></Suspense>} />
+        <Route path="/meetings/:id" element={<Suspense fallback={null}><MeetingDetail /></Suspense>} />
+        <Route path="/tasks" element={<Suspense fallback={null}><Tasks /></Suspense>} />
+        <Route path="/workspace" element={<Suspense fallback={null}><Workspace /></Suspense>} />
+        <Route path="/settings" element={<Suspense fallback={null}><Settings /></Suspense>} />
+      </Route>
     </Route>
   </Routes>
 );

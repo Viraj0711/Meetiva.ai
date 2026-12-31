@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Share2, Download } from 'lucide-react'
@@ -59,7 +59,7 @@ export default function MeetingDetail() {
   const [raw, setRaw] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -78,9 +78,9 @@ export default function MeetingDetail() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [id])
 
-  useEffect(() => { load() }, [id])
+  useEffect(() => { load() }, [id, load])
 
   const handleDelete = async () => {
     const ok = await deleteMeeting(id!)
@@ -210,7 +210,7 @@ export default function MeetingDetail() {
             ) : transcript?.segments.length ? (
               <div className="space-y-[16px]">
                 {transcript.segments.map((seg) => (
-                  <div key={seg.id ?? seg.startTime} className="space-y-[4px]">
+                  <div key={seg.id ?? seg.startTime} className="space-y-[8px]">
                     <div className="flex items-baseline gap-[10px]">
                       <span className="text-[var(--color-ink-2)] text-xs font-medium">
                         {seg.speaker}
@@ -236,14 +236,14 @@ export default function MeetingDetail() {
         <TabsContent value="summary" className="pt-[24px]">
           <div className="space-y-[32px]">
             <Card className="p-[24px]">
-              <h3 className="text-ink font-medium mb-[16px] text-[1.25rem]">Summary</h3>
+              <h3 className="text-ink font-medium mb-[16px] text-lg">Summary</h3>
               <p className="text-[var(--color-ink-2)] leading-relaxed">
                 {summary?.fullSummary ?? summary?.executiveSummary ?? 'No summary available.'}
               </p>
             </Card>
             <div className="grid gap-[24px] sm:grid-cols-3">
               <section>
-                <h3 className="text-ink font-medium mb-[12px] text-[1rem]">Key points</h3>
+                <h3 className="text-ink font-medium mb-[12px] text-md">Key points</h3>
                 <ul className="space-y-[8px] text-[var(--color-ink-2)] text-sm list-disc pl-[20px]">
                   {(summary?.keyPoints ?? []).map((point, i) => (
                     <li key={i}>{point}</li>
@@ -251,7 +251,7 @@ export default function MeetingDetail() {
                 </ul>
               </section>
               <section>
-                <h3 className="text-ink font-medium mb-[12px] text-[1rem]">Decisions</h3>
+                <h3 className="text-ink font-medium mb-[12px] text-md">Decisions</h3>
                 <ul className="space-y-[8px] text-[var(--color-ink-2)] text-sm list-disc pl-[20px]">
                   {(summary?.decisions ?? []).map((decision, i) => (
                     <li key={i}>{decision}</li>
@@ -259,7 +259,7 @@ export default function MeetingDetail() {
                 </ul>
               </section>
               <section>
-                <h3 className="text-ink font-medium mb-[12px] text-[1rem]">Open questions</h3>
+                <h3 className="text-ink font-medium mb-[12px] text-md">Open questions</h3>
                 <ul className="space-y-[8px] text-[var(--color-ink-2)] text-sm list-disc pl-[20px]">
                   {(summary?.openQuestions ?? []).map((question, i) => (
                     <li key={i}>{question}</li>

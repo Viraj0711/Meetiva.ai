@@ -7,6 +7,8 @@ import { notificationService, type Notification } from '@/services/notification.
 import { authService } from '@/services';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
+import { acceptInvitation, declineInvitation } from '@/services/teams.service';
+import { toast } from 'sonner';
 
 interface TopBarProps {
   onToggleSidebar: () => void;
@@ -20,6 +22,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [declining, setDeclining] = useState<Set<string>>(new Set());
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -46,6 +49,14 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
         const res = await notificationService.getNotifications(1, 5);
         setNotifications(res.data);
         setUnreadCount(res.pagination.total);
+        // Celebration popup fires on approval, for both registered and
+        // non-registered users (see teams approve endpoint).
+        const approved = res.data.find(
+          (n) => !n.isRead && n.title === 'Team membership approved'
+        );
+        if (approved) {
+          toast.success(approved.message || "You're now part of the team.");
+        }
       } catch {
         // silently ignore
       }
@@ -233,21 +244,72 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                 {notifications.length === 0 ? (
                   <div className="p-6 text-center text-sm text-muted-foreground">No notifications yet</div>
                 ) : (
-                  notifications.map((n) => (
-                    <button
-                      key={n.id}
-                      onClick={() => handleMarkAsRead(n.id)}
-                      className={`w-full text-left px-4 py-3 border-b border-border last:border-0 hover:bg-muted transition-colors ${!n.isRead ? 'bg-primary/5' : ''}`}
-                    >
-                      <div className="flex items-start gap-2">
-                        {!n.isRead && <div className="w-2 h-2 rounded-full bg-accent mt-1.5 flex-shrink-0" aria-hidden="true" />}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-foreground truncate">{n.title}</p>
-                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">{n.message}</p>
+                  notifications.map((n) => {
+                    const isInvite = !!n.teamInvitationId;
+                    const isDeclining = declining.has(n.id);
+                    const handleAccept = async () => {
+                      if (!n.teamInvitationId) return;
+                      try {
+                        await acceptInvitation(n.teamInvitationId);
+                        setNotifications(prev => prev.filter(x => x.id !== n.id));
+                        setUnreadCount(prev => Math.max(0, prev - 1));
+                        toast.success('Invitation accepted.');
+                      } catch {
+                        // error handled by the service/hook toast
+                      }
+                    };
+                    const handleDecline = async () => {
+                      if (!n.teamInvitationId) return;
+                      setDeclining(prev => new Set([...prev, n.id]));
+                      try {
+                        await declineInvitation(n.teamInvitationId);
+                        setNotifications(prev => prev.filter(x => x.id !== n.id));
+                        setUnreadCount(prev => Math.max(0, prev - 1));
+                        toast.success('Invitation declined.');
+                      } catch {
+                        // error handled by the service/hook toast
+                      } finally {
+                        setDeclining(prev => {
+                          const next = new Set(prev);
+                          next.delete(n.id);
+                          return next;
+                        });
+                      }
+                    };
+                    return (
+                      <button
+                        key={n.id}
+                        onClick={() => handleMarkAsRead(n.id)}
+                        className={`w-full text-left px-4 py-3 border-b border-border last:border-0 hover:bg-muted transition-colors ${!n.isRead ? 'bg-primary/5' : ''}`}
+                      >
+                        <div className="flex items-start gap-2">
+                          {!n.isRead && <div className="w-2 h-2 rounded-full bg-accent mt-1.5 flex-shrink-0" aria-hidden="true" />}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-semibold text-foreground truncate">{n.title}</p>
+                            <p className="text-[11px] text-muted-foreground truncate mt-0.5">{n.message}</p>
+                            {isInvite && (
+                              <div className="mt-2 flex gap-2">
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); handleAccept(); }}
+                                  disabled={isDeclining}
+                                  className="flex-1 py-1 px-2 rounded text-xs font-semibold border border-primary text-primary hover:bg-primary/10 transition-colors"
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); handleDecline(); }}
+                                  disabled={isDeclining}
+                                  className="flex-1 py-1 px-2 rounded text-xs font-semibold border border-destructive text-destructive hover:bg-destructive/10 transition-colors"
+                                >
+                                  Decline
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  ))
+                      </button>
+                    );
+                  })
                 )}
               </div>
               <div className="px-4 py-2 border-t border-border">

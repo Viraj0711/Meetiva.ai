@@ -9,6 +9,8 @@ export interface IOrganization extends Document {
   status: OrganizationStatus;
   seatLimit: number;
   seatsUsed: number;
+  seatIncreaseRequested: boolean;
+  seatIncreaseRequestedAt: Date | null;
   subscriptionPlan: SubscriptionPlan | null;
   subscriptionStatus: 'active' | 'past_due' | 'cancelled' | null;
   subscriptionExpiresAt: Date | null;
@@ -29,6 +31,8 @@ const organizationSchema = new Schema<IOrganization>(
     },
     seatLimit: { type: Number, default: 20 },
     seatsUsed: { type: Number, default: 0 },
+    seatIncreaseRequested: { type: Boolean, default: false },
+    seatIncreaseRequestedAt: { type: Date, default: null },
     subscriptionPlan: { type: String, enum: ['monthly', 'yearly', null], default: null },
     subscriptionStatus: { type: String, enum: ['active', 'past_due', 'cancelled', null], default: null },
     subscriptionExpiresAt: { type: Date, default: null },

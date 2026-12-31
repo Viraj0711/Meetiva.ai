@@ -6,16 +6,40 @@ interface ApiOptions {
   headers?: Record<string, string>;
 }
 
+// Access token kept in memory only — never localStorage (theft via XSS/DevTools).
+let accessToken: string | null = null;
+
 export function getToken(): string | null {
-  return localStorage.getItem("admin_token");
+  return accessToken;
 }
 
 export function setToken(token: string) {
-  localStorage.setItem("admin_token", token);
+  accessToken = token;
 }
 
 export function clearToken() {
-  localStorage.removeItem("admin_token");
+  accessToken = null;
+}
+
+/**
+ * Restore the session from the httpOnly refresh cookie on app load.
+ * Requires login requests to use credentials: "include" so the cookie is set.
+ */
+export async function restoreSession(): Promise<boolean> {
+  localStorage.removeItem("admin_token"); // legacy token stored by older builds
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { token: string };
+    accessToken = data.token;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function request<T>(path: string, options: ApiOptions = {}): Promise<T> {
@@ -30,6 +54,9 @@ async function request<T>(path: string, options: ApiOptions = {}): Promise<T> {
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
+    // Needed so POST /auth/login stores the httpOnly refresh cookie
+    // (cross-origin requests ignore Set-Cookie without this).
+    credentials: "include",
   });
 
   if (res.status === 204) return undefined as T;
@@ -241,6 +268,8 @@ export interface OrganizationData {
   status: string;
   seatLimit: number;
   seatsUsed: number;
+  seatIncreaseRequested: boolean;
+  seatIncreaseRequestedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -290,6 +319,16 @@ export const organizationsApi = {
     request<{ seatLimit: number; seatsUsed: number }>(`/organizations/${id}/seats/recount`, {
       method: "POST",
     }),
+  requestSeats: (id: string) =>
+    request<{ message: string; seatIncreaseRequested: boolean }>(
+      `/organizations/${id}/seats/request`,
+      { method: "POST" }
+    ),
+  allocateSeats: (id: string, seatLimit: number) =>
+    request<{ message: string; seatLimit: number; seatsUsed: number }>(
+      `/organizations/${id}/seats/allocate`,
+      { method: "POST", body: { seatLimit } }
+    ),
   disposition: (id: string, removedUserId: string) =>
     request<DispositionContent>(`/organizations/${id}/disposition?removedUserId=${removedUserId}`),
   removeManager: (id: string, userId: string, replacementUserId: string) =>

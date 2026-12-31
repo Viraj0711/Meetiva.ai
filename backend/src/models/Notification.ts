@@ -4,6 +4,7 @@ import type { NotificationType } from '../lib/shared';
 export interface INotification extends Document {
   userId: Types.ObjectId;
   taskId?: Types.ObjectId | null;
+  teamInvitationId?: Types.ObjectId | null;
   type: NotificationType;
   title: string;
   message: string;
@@ -17,6 +18,7 @@ const notificationSchema = new Schema<INotification>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     taskId: { type: Schema.Types.ObjectId, ref: 'ActionItem', default: null },
+    teamInvitationId: { type: Schema.Types.ObjectId, ref: 'TeamInvitation', default: null },
     type: {
       type: String,
       enum: ['DEADLINE_REMINDER', 'SYSTEM'],

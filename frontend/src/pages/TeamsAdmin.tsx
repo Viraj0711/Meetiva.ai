@@ -139,18 +139,13 @@ export const TeamsAdmin: React.FC = () => {
         email: data.email,
       });
 
-      const invitation = response.invitation;
-      if (response.temporaryCredentials) {
-        setIssuedCredentials({
-          email: response.temporaryCredentials.email,
-          temporaryPassword: response.temporaryCredentials.temporaryPassword,
-          memberName: invitation.email || data.email,
-          issuedAt: new Date().toISOString(),
-        });
-      }
-
       resetInviteMemberForm();
       setShowInviteMemberModal(false);
+      dispatch(addToast({
+        type: 'success',
+        message: response.message || `Invitation sent to ${data.email}`,
+        duration: 3000,
+      }));
     } catch {
       // Toast is handled by the mutation
     }
@@ -629,7 +624,7 @@ export const TeamsAdmin: React.FC = () => {
         <div className="modal-overlay" onClick={() => setShowInviteMemberModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Create Member Account</h2>
+              <h2>Invite Member</h2>
               <button
                 className="modal-close"
                 onClick={() => setShowInviteMemberModal(false)}
@@ -651,14 +646,14 @@ export const TeamsAdmin: React.FC = () => {
               </div>
               <div className="form-info">
                 <p>
-                  <strong>Role:</strong> Member accounts are provisioned automatically.
+                  <strong>Role:</strong> Members join with the MEMBER role.
                 </p>
                 <p>
-                  <strong>Credentials:</strong> A temporary password is generated once and shown after creation.
+                  <strong>Invitation:</strong> An invitation email with an accept link is sent — the invitee registers themselves, then waits for your approval.
                 </p>
               </div>
               <div className="form-info alert-info">
-                <p>Share the generated credentials securely. Members can sign in immediately after creation.</p>
+                <p>The invitation link expires; you can send a new one at any time.</p>
               </div>
               <div className="modal-actions">
                 <button
@@ -669,7 +664,7 @@ export const TeamsAdmin: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={isLoading}>
-                  {isLoading ? 'Creating...' : 'Create Member Account'}
+                  {isLoading ? 'Sending...' : 'Send Invitation'}
                 </button>
               </div>
             </form>

@@ -2,7 +2,6 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import z from 'zod';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { requireOrgAccess, requireOrgRole } from '../middleware/authorizeOrg';
 import { apiLimiter } from '../lib/rateLimiters';
 import { validate } from '../lib/validation';
 import { asyncHandler } from '../lib/errors';
@@ -287,19 +286,6 @@ router.post(
       }
     }
 
-    // Check seat limit
-    const org = await Organization.findById(invite.organizationId).lean();
-    if (!org) {
-      return res.status(404).json({ message: 'Organization not found' });
-    }
-
-    if (org.seatsUsed >= org.seatLimit) {
-      return res.status(403).json({
-        message: `Organization has reached its ${org.seatLimit} seat limit.`,
-        code: 'SEAT_LIMIT_REACHED',
-      });
-    }
-
     // Check if user already belongs to this org
     const existingUser = await User.findById(userId)
       .select('organizationId orgRole hasEnterpriseProfile')
@@ -309,42 +295,67 @@ router.post(
       return res.status(400).json({ message: 'You are already a member of this organization' });
     }
 
-    // Update the user: set enterprise profile fields
-    await User.findByIdAndUpdate(userId, {
-      organizationId: invite.organizationId,
-      orgRole: invite.role,
-      accountType: 'corporate',
-      hasEnterpriseProfile: true,
-      activeProfile: 'corporate',
-      subscriptionTier: 'ENTERPRISE',
-    });
-
-    // If the invite has a teamId, add the user to the team
-    if (invite.teamId) {
-      const existingMember = await TeamMember.findOne({
-        userId: new Types.ObjectId(userId),
-        teamId: invite.teamId,
-      }).lean();
-
-      if (!existingMember) {
-        await TeamMember.create({
-          userId: new Types.ObjectId(userId),
-          teamId: invite.teamId,
-          role: invite.role === 'team_leader' ? 'LEAD' : 'MEMBER',
-          status: 'ACCEPTED',
-          acceptedAt: new Date(),
-        });
-      }
+    // Check org exists (the seat claim below enforces the limit atomically)
+    const org = await Organization.findById(invite.organizationId).lean();
+    if (!org) {
+      return res.status(404).json({ message: 'Organization not found' });
     }
 
-    // Mark invite as used
-    await InviteToken.findByIdAndUpdate(invite._id, {
-      usedBy: new Types.ObjectId(userId),
-      usedAt: new Date(),
-    });
+    // Atomically claim a seat and the invite — read-then-write races past both
+    const seatClaimed = await Organization.findOneAndUpdate(
+      { _id: invite.organizationId, seatsUsed: { $lt: org.seatLimit } },
+      { $inc: { seatsUsed: 1 } }
+    ).lean();
+    if (!seatClaimed) {
+      return res.status(403).json({
+        message: `Organization has reached its ${org.seatLimit} seat limit.`,
+        code: 'SEAT_LIMIT_REACHED',
+      });
+    }
 
-    // Increment seats
-    await Organization.findByIdAndUpdate(invite.organizationId, { $inc: { seatsUsed: 1 } });
+    const inviteClaimed = await InviteToken.findOneAndUpdate(
+      { _id: invite._id, usedBy: null },
+      { $set: { usedBy: new Types.ObjectId(userId), usedAt: new Date() } }
+    ).lean();
+    if (!inviteClaimed) {
+      await Organization.findByIdAndUpdate(invite.organizationId, { $inc: { seatsUsed: -1 } });
+      return res.status(410).json({ message: 'This invite link has already been used' });
+    }
+
+    try {
+      // Update the user: set enterprise profile fields
+      await User.findByIdAndUpdate(userId, {
+        organizationId: invite.organizationId,
+        orgRole: invite.role,
+        accountType: 'corporate',
+        hasEnterpriseProfile: true,
+        activeProfile: 'corporate',
+        subscriptionTier: 'ENTERPRISE',
+      });
+
+      // If the invite has a teamId, add the user to the team
+      if (invite.teamId) {
+        const existingMember = await TeamMember.findOne({
+          userId: new Types.ObjectId(userId),
+          teamId: invite.teamId,
+        }).lean();
+
+        if (!existingMember) {
+          await TeamMember.create({
+            userId: new Types.ObjectId(userId),
+            teamId: invite.teamId,
+            role: invite.role === 'team_leader' ? 'LEAD' : 'MEMBER',
+            status: 'ACCEPTED',
+            acceptedAt: new Date(),
+          });
+        }
+      }
+    } catch (err) {
+      // Refund the claims so the invite and seat aren't burned by a failure
+      await InviteToken.updateOne({ _id: invite._id }, { $unset: { usedBy: '', usedAt: '' } });
+      await Organization.findByIdAndUpdate(invite.organizationId, { $inc: { seatsUsed: -1 } });
+      throw err;
+    }
 
     log.info('Invite accepted', { inviteType: invite.type, role: invite.role, userId, orgId: String(invite.organizationId) });
 
@@ -379,19 +390,6 @@ router.post(
       return res.status(410).json({ message: 'This invite link has already been used' });
     }
 
-    // Check seat limit
-    const org = await Organization.findById(invite.organizationId).lean();
-    if (!org) {
-      return res.status(404).json({ message: 'Organization not found' });
-    }
-
-    if (org.seatsUsed >= org.seatLimit) {
-      return res.status(403).json({
-        message: `Organization has reached its ${org.seatLimit} seat limit.`,
-        code: 'SEAT_LIMIT_REACHED',
-      });
-    }
-
     // Use email from invite if restricted, otherwise require it
     const email = invite.email || (req.body as any).email;
     if (!email) {
@@ -406,43 +404,74 @@ router.post(
       return res.status(409).json({ message: 'An account with this email already exists. Please log in and accept the invite.' });
     }
 
-    // Create the user with enterprise profile
-    const { salt, hashedPassword } = await hashPassword(password);
+    // Check org exists (the seat claim below enforces the limit atomically)
+    const org = await Organization.findById(invite.organizationId).lean();
+    if (!org) {
+      return res.status(404).json({ message: 'Organization not found' });
+    }
 
-    const user = await User.create({
-      email: normalizedEmail,
-      name,
-      hashedPassword,
-      passwordSalt: salt,
-      accountType: 'corporate',
-      orgRole: invite.role,
-      organizationId: invite.organizationId,
-      hasEnterpriseProfile: true,
-      activeProfile: 'corporate',
-      subscriptionTier: 'ENTERPRISE',
-      isVerified: true, // Invite-based registration skips email verification
-      isActive: true,
-    });
+    // Atomically claim the invite and a seat — read-then-write races past both.
+    // The invite claim goes first so only one concurrent register can proceed;
+    // usedBy is a placeholder until the real user id exists.
+    const inviteClaimed = await InviteToken.findOneAndUpdate(
+      { _id: invite._id, usedBy: null },
+      { $set: { usedBy: new Types.ObjectId(), usedAt: new Date() } }
+    ).lean();
+    if (!inviteClaimed) {
+      return res.status(410).json({ message: 'This invite link has already been used' });
+    }
 
-    // If the invite has a teamId, add the user to the team
-    if (invite.teamId) {
-      await TeamMember.create({
-        userId: user._id,
-        teamId: invite.teamId,
-        role: invite.role === 'team_leader' ? 'LEAD' : 'MEMBER',
-        status: 'ACCEPTED',
-        acceptedAt: new Date(),
+    const seatClaimed = await Organization.findOneAndUpdate(
+      { _id: invite.organizationId, seatsUsed: { $lt: org.seatLimit } },
+      { $inc: { seatsUsed: 1 } }
+    ).lean();
+    if (!seatClaimed) {
+      await InviteToken.updateOne({ _id: invite._id }, { $unset: { usedBy: '', usedAt: '' } });
+      return res.status(403).json({
+        message: `Organization has reached its ${org.seatLimit} seat limit.`,
+        code: 'SEAT_LIMIT_REACHED',
       });
     }
 
-    // Mark invite as used
-    await InviteToken.findByIdAndUpdate(invite._id, {
-      usedBy: user._id,
-      usedAt: new Date(),
-    });
+    // Create the user with enterprise profile
+    const { salt, hashedPassword } = await hashPassword(password);
 
-    // Increment seats
-    await Organization.findByIdAndUpdate(invite.organizationId, { $inc: { seatsUsed: 1 } });
+    let user;
+    try {
+      user = await User.create({
+        email: normalizedEmail,
+        name,
+        hashedPassword,
+        passwordSalt: salt,
+        accountType: 'corporate',
+        orgRole: invite.role,
+        organizationId: invite.organizationId,
+        hasEnterpriseProfile: true,
+        activeProfile: 'corporate',
+        subscriptionTier: 'ENTERPRISE',
+        isVerified: true, // Invite-based registration skips email verification
+        isActive: true,
+      });
+
+      // If the invite has a teamId, add the user to the team
+      if (invite.teamId) {
+        await TeamMember.create({
+          userId: user._id,
+          teamId: invite.teamId,
+          role: invite.role === 'team_leader' ? 'LEAD' : 'MEMBER',
+          status: 'ACCEPTED',
+          acceptedAt: new Date(),
+        });
+      }
+
+      // Bind the invite to the real user id
+      await InviteToken.updateOne({ _id: invite._id }, { $set: { usedBy: user._id } });
+    } catch (err) {
+      // Refund the claims so the invite and seat aren't burned by a failure
+      await InviteToken.updateOne({ _id: invite._id }, { $unset: { usedBy: '', usedAt: '' } });
+      await Organization.findByIdAndUpdate(invite.organizationId, { $inc: { seatsUsed: -1 } });
+      throw err;
+    }
 
     log.info('User registered via invite', { inviteType: invite.type, role: invite.role, userId: String(user._id), orgId: String(invite.organizationId) });
 

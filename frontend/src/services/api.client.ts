@@ -142,7 +142,14 @@ class ApiClient {
     let response = await doFetch();
 
     // ── 401 auto-refresh flow ─────────────────────────────────────────────
-    if (response.status === 401 && !url.includes('/auth/refresh')) {
+    // 401s from credential endpoints (bad login, register, password reset)
+    // are normal errors, not an expired session — let them propagate as
+    // ApiErrors with the backend's message instead of attempting a refresh.
+    const isCredentialUrl =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/password-reset');
+    if (response.status === 401 && !url.includes('/auth/refresh') && !isCredentialUrl) {
       // Another refresh is in progress — queue this request
       if (isRefreshing) {
         try {

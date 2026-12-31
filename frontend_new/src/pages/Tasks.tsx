@@ -73,7 +73,8 @@ export default function Tasks() {
   const toggle = (id: string) =>
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
 
@@ -133,7 +134,7 @@ export default function Tasks() {
     <div className="container py-[40px] lg:py-[80px]">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[24px] mb-[32px]">
         <div>
-          <h1 className="font-display font-light tracking-display text-ink text-[1.75rem]">Tasks</h1>
+          <h1 className="font-display font-light tracking-display text-ink text-[var(--text-2xl)]">Tasks</h1>
           <p className="text-[var(--color-ink-2)] text-sm mt-[8px]">
             Your action items across all meetings.
           </p>
