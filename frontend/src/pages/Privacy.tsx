@@ -231,6 +231,24 @@ const PrivacyPage: React.FC = () => {
         </div>
 
         <div className="mt-8 p-6 rounded-xl border border-border bg-card">
+          <h2 className="font-medium text-sm">Related</h2>
+          <div className="mt-3 space-y-2">
+            <Link
+              to="/terms"
+              className="inline-flex items-center justify-between text-sm text-primary hover:underline px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted"
+            >
+              <span>Terms & conditions</span>
+            </Link>
+            <Link
+              to="/security"
+              className="inline-flex items-center justify-between text-sm text-primary hover:underline px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted"
+            >
+              <span>Security</span>
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-8 p-6 rounded-xl border border-border bg-card">
           <h2 className="font-medium text-sm">Contact us</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             For privacy-related questions or requests, contact us at privacy.meetiva.ai@gmail.com.

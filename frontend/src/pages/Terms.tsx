@@ -196,6 +196,24 @@ const TermsPage: React.FC = () => {
         </div>
 
         <div className="mt-8 p-6 rounded-xl border border-border bg-card">
+          <h2 className="font-medium text-sm">Related</h2>
+          <div className="mt-3 space-y-2">
+            <Link
+              to="/privacy"
+              className="inline-flex items-center justify-between text-sm text-primary hover:underline px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted"
+            >
+              <span>Privacy policy</span>
+            </Link>
+            <Link
+              to="/security"
+              className="inline-flex items-center justify-between text-sm text-primary hover:underline px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted"
+            >
+              <span>Security</span>
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-8 p-6 rounded-xl border border-border bg-card">
           <h2 className="font-medium text-sm">Contact</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Questions about these terms may be directed to meetiva.ai@gmail.com.

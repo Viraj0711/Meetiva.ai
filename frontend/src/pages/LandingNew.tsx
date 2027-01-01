@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Play, FileText, Calendar, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
@@ -153,7 +153,26 @@ const Landing: React.FC = () => {
           </div>
           <div className="border-t border-border pt-6 sm:pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
             <span>© 2027 Meetiva, Inc.</span>
-            <span>Privacy · Terms · Security</span>
+            <div className="flex items-center gap-4">
+              <Link
+                to="/privacy"
+                className="text-xs font-medium hover:text-foreground transition-colors"
+              >
+                Privacy
+              </Link>
+              <Link
+                to="/terms"
+                className="text-xs font-medium hover:text-foreground transition-colors"
+              >
+                Terms
+              </Link>
+              <Link
+                to="/security"
+                className="text-xs font-medium hover:text-foreground transition-colors"
+              >
+                Security
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
