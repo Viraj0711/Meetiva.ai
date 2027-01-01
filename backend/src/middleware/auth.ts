@@ -80,6 +80,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
     const teamMembers = await TeamMember.find({
       userId: decoded.userId as any,
+      status: 'ACCEPTED',
     })
       .select('teamId role')
       .lean();

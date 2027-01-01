@@ -16,6 +16,11 @@ export const requireOrgRole = (...roles: OrgRole[]) =>
       res.status(403).json({ message: 'Organization role required' });
       return;
     }
+    // Super admin satisfies every org role.
+    if (req.userOrg.orgRole === 'super_admin') {
+      next();
+      return;
+    }
     if (!roles.includes(req.userOrg.orgRole)) {
       res.status(403).json({ message: 'Insufficient organization permissions' });
       return;

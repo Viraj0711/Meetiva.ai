@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, LogOut, ChevronDown, Building2, User, Settings, Zap, Menu } from 'lucide-react';
+import { Bell, LogOut, ChevronDown, Building2, User, Settings, Zap, Menu, Sun, Moon } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout, setUser } from '@/store/slices/authSlice';
+import { setTheme } from '@/store/slices/uiSlice';
 import { notificationService, type Notification } from '@/services/notification.service';
 import { authService } from '@/services';
 import { Button } from '@/components/ui/Button';
@@ -23,6 +24,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [declining, setDeclining] = useState<Set<string>>(new Set());
+  const theme = useAppSelector((state) => state.ui.theme);
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
       try {
         const res = await notificationService.getNotifications(1, 5);
         setNotifications(res.data);
-        setUnreadCount(res.pagination.total);
+        setUnreadCount(res.data.filter((n) => !n.isRead).length);
         // Celebration popup fires on approval, for both registered and
         // non-registered users (see teams approve endpoint).
         const approved = res.data.find(
@@ -101,9 +103,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
     <header
       className="h-14 flex-shrink-0 border-b border-border px-4 md:px-6 flex items-center justify-between relative z-40"
       style={{
-        background: 'var(--popover)',
-        backdropFilter: 'blur(12px)',
-        boxShadow: '0 1px 0 var(--border)',
+        background: 'var(--background)',
       }}
     >
       {/* Left: Mobile menu button + Workspace Selector + Upgrade Button */}
@@ -129,7 +129,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
             aria-haspopup="true"
           >
             <div className="w-7 h-7 rounded-full flex items-center justify-center text-primary-foreground flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
+              style={{ background: 'var(--primary)' }}>
               {workspaceInfo.icon}
             </div>
             <div className="hidden sm:block text-left">
@@ -140,7 +140,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
           </Button>
 
           {workspaceOpen && (
-            <div className="absolute left-0 mt-1 w-64 bg-popover rounded-xl border border-border shadow-elevation-3 overflow-hidden z-[60] animate-scale-in">
+            <div className="absolute left-0 mt-1 w-64 bg-card rounded-xl border border-border overflow-hidden z-[60] animate-scale-in">
               <div className="p-2">
                 <div className="px-3 py-2 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Workspace</div>
                 <button
@@ -148,7 +148,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                   className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted rounded-lg transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full flex items-center justify-center text-primary-foreground flex-shrink-0"
-                    style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
+                    style={{ background: 'var(--primary)' }}>
                     {workspaceInfo.icon}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -167,7 +167,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                       className={`w-full flex items-center gap-3 px-3 py-2.5 text-left rounded-lg transition-colors ${!isCorporate ? 'bg-muted' : 'hover:bg-muted'}`}
                     >
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-primary-foreground flex-shrink-0"
-                        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
+                        style={{ background: 'var(--primary)' }}>
                         <User size={14} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -181,7 +181,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                       className={`w-full flex items-center gap-3 px-3 py-2.5 text-left rounded-lg transition-colors ${isCorporate ? 'bg-muted' : 'hover:bg-muted'}`}
                     >
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-primary-foreground flex-shrink-0"
-                        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
+                        style={{ background: 'var(--primary)' }}>
                         <Building2 size={14} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -202,9 +202,8 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
           onClick={() => navigate('/dashboard/upgrade')}
           className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
           style={{
-            background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-            color: 'white',
-            boxShadow: '0 2px 8px rgba(124, 58, 237, 0.3)',
+            background: 'var(--primary)',
+            color: 'var(--primary-foreground)',
           }}
         >
           <Zap size={14} />
@@ -233,7 +232,7 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
           </Button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-1 w-80 bg-popover rounded-xl border border-border shadow-elevation-3 overflow-hidden z-[60] animate-scale-in">
+            <div className="absolute right-0 mt-1 w-80 bg-card rounded-xl border border-border overflow-hidden z-[60] animate-scale-in">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
                 <span className="text-sm font-semibold text-foreground">Notifications</span>
                 {unreadCount > 0 && (
@@ -254,8 +253,9 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                         setNotifications(prev => prev.filter(x => x.id !== n.id));
                         setUnreadCount(prev => Math.max(0, prev - 1));
                         toast.success('Invitation accepted.');
-                      } catch {
-                        // error handled by the service/hook toast
+                      } catch (err) {
+                        const e = err as { message?: string };
+                        toast.error(e?.message || 'Failed to accept invitation.');
                       }
                     };
                     const handleDecline = async () => {
@@ -266,8 +266,9 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                         setNotifications(prev => prev.filter(x => x.id !== n.id));
                         setUnreadCount(prev => Math.max(0, prev - 1));
                         toast.success('Invitation declined.');
-                      } catch {
-                        // error handled by the service/hook toast
+                      } catch (err) {
+                        const e = err as { message?: string };
+                        toast.error(e?.message || 'Failed to decline invitation.');
                       } finally {
                         setDeclining(prev => {
                           const next = new Set(prev);
@@ -335,6 +336,20 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
           aria-label="Settings"
         >
           <Settings size={18} />
+        </Button>
+
+        {/* Theme toggle */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            const next = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
+            dispatch(setTheme(next));
+          }}
+          className="hidden sm:flex"
+          aria-label="Toggle theme"
+        >
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
         </Button>
 
         {/* User Menu / Logout */}

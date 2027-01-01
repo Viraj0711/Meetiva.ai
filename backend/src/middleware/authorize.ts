@@ -82,6 +82,7 @@ export const canViewUserData = async (
   const sharedTeam = await TeamMember.findOne({
     userId: new Types.ObjectId(targetUserId),
     teamId: { $in: elevatedTeams.map(t => new Types.ObjectId(t.teamId)) },
+    status: 'ACCEPTED',
   })
     .select('_id')
     .lean();

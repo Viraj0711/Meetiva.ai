@@ -27,6 +27,7 @@ import TeamMember from '../models/TeamMember';
 import TeamInvitation from '../models/TeamInvitation';
 import TeamChatMessage from '../models/TeamChatMessage';
 import Notification from '../models/Notification';
+import RefreshToken from '../models/RefreshToken';
 import Organization from '../models/Organization';
 import Project from '../models/Project';
 import { Types } from 'mongoose';
@@ -52,6 +53,7 @@ const getAcceptedMembership = async (teamId: string, userId: string) => {
   return TeamMember.findOne({
     userId: new Types.ObjectId(userId),
     teamId: new Types.ObjectId(teamId),
+    status: 'ACCEPTED',
   }).lean();
 };
 
@@ -157,21 +159,27 @@ router.post(
 
 // Get all teams for current user
 router.get('/', apiLimiter, authenticate, asyncHandler(async (req: AuthRequest, res: Response) => {
-  const teamMembers = await TeamMember.find({ userId: new Types.ObjectId(req.userId!) })
+  const teamMembers = await TeamMember.find({ userId: new Types.ObjectId(req.userId!), status: 'ACCEPTED' })
     .populate('teamId')
     .lean() as any[];
 
-  const teams = teamMembers.map(tm => ({
-    id: (tm.teamId as any)._id?.toString() || tm.teamId.toString(),
-    name: (tm.teamId as any).name || '',
-    description: (tm.teamId as any).description || null,
-    inviteCode: (tm.teamId as any).inviteCode || '',
-    role: tm.role,
-    status: tm.status,
-    joinedAt: tm.acceptedAt?.toISOString() || tm.createdAt.toISOString(),
-    createdAt: (tm.teamId as any).createdAt?.toISOString?.(),
-    updatedAt: (tm.teamId as any).updatedAt?.toISOString?.(),
-  }));
+  const teams = teamMembers
+    .map(tm => {
+      const teamDoc = tm.teamId as any;
+      if (!teamDoc) return null; // team was deleted — skip it
+      return {
+        id: teamDoc._id?.toString() || teamDoc.toString(),
+        name: teamDoc.name || '',
+        description: teamDoc.description || null,
+        inviteCode: teamDoc.inviteCode || '',
+        role: tm.role,
+        status: tm.status,
+        joinedAt: tm.acceptedAt?.toISOString() || tm.createdAt.toISOString(),
+        createdAt: teamDoc.createdAt?.toISOString?.(),
+        updatedAt: teamDoc.updatedAt?.toISOString?.(),
+      };
+    })
+    .filter((t): t is any => t !== null);
 
   res.json({ teams });
 }));
@@ -194,7 +202,13 @@ router.get('/chat/stats', apiLimiter, authenticate, asyncHandler(async (req: Aut
     .populate('teamId', 'name')
     .lean() as any[];
 
-  const teamIds = memberships.map((membership) => (membership.teamId as any)._id || membership.teamId);
+  const teamIds = memberships
+    .map((membership) => {
+      const teamDoc = membership.teamId as any;
+      if (!teamDoc) return null; // team was deleted — skip it
+      return teamDoc._id || teamDoc;
+    })
+    .filter((id): id is any => id !== null);
   if (teamIds.length === 0) {
     return res.json({
       totalMessages: 0,
@@ -232,7 +246,9 @@ router.get('/chat/stats', apiLimiter, authenticate, asyncHandler(async (req: Aut
   const teamMap = new Map<string, { messageCount: number; lastMessageAt: Date | null; participants: Set<string> }>();
 
   for (const membership of memberships) {
-    const teamIdStr = (membership.teamId as any)._id?.toString() || membership.teamId.toString();
+    const teamDoc = membership.teamId as any;
+    if (!teamDoc) continue; // team was deleted — skip it
+    const teamIdStr = teamDoc._id?.toString() || teamDoc.toString();
     teamMap.set(teamIdStr, {
       messageCount: 0,
       lastMessageAt: null,
@@ -259,17 +275,21 @@ router.get('/chat/stats', apiLimiter, authenticate, asyncHandler(async (req: Aut
     .map(([date, count]) => ({ date, count }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const teamStats = memberships.map((membership) => {
-    const teamIdStr = (membership.teamId as any)._id?.toString() || membership.teamId.toString();
-    const stats = teamMap.get(teamIdStr);
-    return {
-      teamId: teamIdStr,
-      teamName: (membership.teamId as any).name || 'Unknown',
-      messageCount: stats?.messageCount || 0,
-      activeParticipants: stats?.participants.size || 0,
-      lastMessageAt: stats?.lastMessageAt?.toISOString() || null,
-    };
-  });
+  const teamStats = memberships
+    .map((membership) => {
+      const teamDoc = membership.teamId as any;
+      if (!teamDoc) return null; // team was deleted — skip it
+      const teamIdStr = teamDoc._id?.toString() || teamDoc.toString();
+      const stats = teamMap.get(teamIdStr);
+      return {
+        teamId: teamIdStr,
+        teamName: teamDoc.name || 'Unknown',
+        messageCount: stats?.messageCount || 0,
+        activeParticipants: stats?.participants.size || 0,
+        lastMessageAt: stats?.lastMessageAt?.toISOString() || null,
+      };
+    })
+    .filter((s): s is any => s !== null);
 
   res.json({
     totalMessages: totalMessagesCount,
@@ -412,6 +432,7 @@ router.get(
     const userMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!userMembership || userMembership.status !== 'ACCEPTED') {
@@ -451,6 +472,7 @@ router.post(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!requesterMembership) {
@@ -494,11 +516,11 @@ router.post(
     // Create a PENDING team invitation instead of auto-adding
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
 
-    // Remove any existing pending invitations for this email + team
+    // Remove any existing invitation for this email + team (PENDING, ACCEPTED
+    // or DECLINED) so re-inviting never crashes on the unique index.
     await TeamInvitation.deleteMany({
       teamId: new Types.ObjectId(teamId),
       email: normalizedEmail,
-      status: 'PENDING',
     });
 
     const invitation = await TeamInvitation.create({
@@ -639,8 +661,22 @@ router.post(
       invitedAt: invitation.createdAt,
     });
 
-    // Update invitation to reflect acceptance
-    await TeamInvitation.findByIdAndUpdate(invitationId, { $set: { status: 'ACCEPTED' } });
+    // Claim the invitation atomically (only if still PENDING) so concurrent
+    // accepts can't both succeed and race on the unique membership index.
+    const claimed = await TeamInvitation.findOneAndUpdate(
+      { _id: invitationId, status: 'PENDING' },
+      { $set: { status: 'ACCEPTED' } },
+      { returnDocument: 'after' }
+    ).lean();
+    if (!claimed) {
+      return res.status(400).json({ message: 'Invitation is no longer valid' });
+    }
+
+    // Mark the invitation notification as read so it stops being actionable.
+    await Notification.updateMany(
+      { teamInvitationId: invitationId },
+      { $set: { isRead: true, readAt: new Date() } }
+    );
 
     log.info('User accepted invitation', { userId: req.userId, teamId: String(invitation.teamId) });
 
@@ -693,6 +729,10 @@ router.post(
       return res.status(400).json({ message: 'Invitation is no longer valid' });
     }
 
+    if (invitation.expiresAt < new Date()) {
+      return res.status(400).json({ message: 'Invitation has expired' });
+    }
+
     // Get current user's email
     const currentUser = await User.findById(req.userId!).lean();
 
@@ -700,7 +740,21 @@ router.post(
       return res.status(403).json({ message: 'This invitation is not for you' });
     }
 
-    await TeamInvitation.findByIdAndUpdate(invitationId, { $set: { status: 'DECLINED' } });
+    // Claim the invitation atomically (only if still PENDING).
+    const claimed = await TeamInvitation.findOneAndUpdate(
+      { _id: invitationId, status: 'PENDING' },
+      { $set: { status: 'DECLINED' } },
+      { returnDocument: 'after' }
+    ).lean();
+    if (!claimed) {
+      return res.status(400).json({ message: 'Invitation is no longer valid' });
+    }
+
+    // Mark the invitation notification as read so it stops being actionable.
+    await Notification.updateMany(
+      { teamInvitationId: invitationId },
+      { $set: { isRead: true, readAt: new Date() } }
+    );
 
     // Notify the inviter that the invitee declined.
     const team = await Team.findById(invitation.teamId).select('name').lean();
@@ -740,6 +794,7 @@ router.post(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     const canApprove: Record<string, string[]> = {
@@ -747,9 +802,19 @@ router.post(
       MANAGER: ['MEMBER', 'LEAD'],
     };
     const requesterOrgRole = req.userOrg?.orgRole ?? null;
+
+    // Resolve the team's organization (team → project → org) before the role
+    // check so cross-org MANAGER approvals can be rejected.
+    const team = await Team.findById(teamId).select('name projectId').lean();
+    let orgId: string | null = null;
+    if (team?.projectId) {
+      const project = await Project.findById(team.projectId).select('organizationId').lean();
+      orgId = project?.organizationId?.toString() ?? null;
+    }
+
     if (pendingMember.role === 'MANAGER') {
-      if (requesterOrgRole !== 'admin' && requesterOrgRole !== 'super_admin') {
-        return res.status(403).json({ message: 'Only an organization admin can approve a manager' });
+      if (requesterOrgRole !== 'super_admin' && req.userOrg?.organizationId !== orgId) {
+        return res.status(403).json({ message: 'Only a same-org organization admin can approve a manager' });
       }
     } else if (!requesterMembership || !canApprove[requesterMembership.role]?.includes(pendingMember.role)) {
       return res.status(403).json({
@@ -762,15 +827,29 @@ router.post(
     // counts users with organizationId + accountType='corporate', so linking
     // the user here keeps recount consistent with claims.
     let seatRefund = false;
-    const team = await Team.findById(teamId).select('name projectId').lean();
-    if (team?.projectId) {
-      const project = await Project.findById(team.projectId).select('organizationId').lean();
-      const orgId = project?.organizationId;
-      if (orgId) {
-        const org = await Organization.findById(orgId).select('seatLimit seatsUsed').lean();
-        if (!org) {
-          return res.status(404).json({ message: 'Organization not found' });
-        }
+    if (orgId) {
+      const org = await Organization.findById(orgId).select('seatLimit seatsUsed').lean();
+      if (!org) {
+        return res.status(404).json({ message: 'Organization not found' });
+      }
+
+      // Refuse approval if the user already belongs to a different org.
+      const targetUser = await User.findById(userId)
+        .select('organizationId accountType orgRole')
+        .lean();
+      if (!targetUser) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+      const currentOrgId = targetUser.organizationId?.toString() ?? null;
+      if (currentOrgId && currentOrgId !== orgId) {
+        return res.status(403).json({
+          message: 'User already belongs to a different organization',
+        });
+      }
+
+      // Only claim a seat when the user isn't already corporate in this org.
+      const alreadyCorporate = currentOrgId === orgId && targetUser.accountType === 'corporate';
+      if (!alreadyCorporate) {
         const claimed = await Organization.findOneAndUpdate(
           { _id: orgId, seatsUsed: { $lt: org.seatLimit } },
           { $inc: { seatsUsed: 1 } }
@@ -782,35 +861,48 @@ router.post(
           });
         }
         seatRefund = true;
+      }
 
-        // Link the user to the org so they count as a corporate seat.
-        const userUpdated = await User.findByIdAndUpdate(
-          new Types.ObjectId(userId),
-          {
-            $set: {
-              organizationId: orgId,
-              accountType: 'corporate',
-              hasEnterpriseProfile: true,
-              activeProfile: 'corporate',
-            },
-          },
-          { returnDocument: 'after' }
-        ).lean();
-        if (!userUpdated) {
-          // Refund the seat if the user update failed.
+      // Link the user to the org. Set orgRole only if null; mark enterprise.
+      const update: Record<string, any> = {
+        organizationId: orgId,
+        accountType: 'corporate',
+        hasEnterpriseProfile: true,
+        activeProfile: 'corporate',
+        subscriptionTier: 'ENTERPRISE',
+      };
+      if (!targetUser.orgRole) {
+        update.orgRole = 'member';
+      }
+      const userUpdated = await User.findByIdAndUpdate(
+        new Types.ObjectId(userId),
+        { $set: update },
+        { returnDocument: 'after' }
+      ).lean();
+      if (!userUpdated) {
+        // Refund the seat if the user update failed.
+        if (seatRefund) {
           await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
           seatRefund = false;
-          return res.status(404).json({ message: 'User not found' });
         }
+        return res.status(404).json({ message: 'User not found' });
       }
     }
 
-    // Approve the member
+    // Approve the member — only a PENDING membership can be approved; refund
+    // the seat if the claim misses (concurrent/duplicate approval).
     const updated = await TeamMember.findOneAndUpdate(
-      { userId: new Types.ObjectId(userId), teamId: new Types.ObjectId(teamId) },
+      { userId: new Types.ObjectId(userId), teamId: new Types.ObjectId(teamId), status: 'PENDING' },
       { $set: { status: 'ACCEPTED', acceptedAt: new Date() } },
       { returnDocument: 'after' }
     ).lean();
+
+    if (!updated) {
+      if (seatRefund && orgId) {
+        await Organization.findByIdAndUpdate(orgId, { $inc: { seatsUsed: -1 } });
+      }
+      return res.status(404).json({ message: 'Pending membership not found' });
+    }
 
     // Mark any pending invitations for this user+team as ACCEPTED so they
     // don't linger in the pending list.
@@ -852,16 +944,6 @@ router.post(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { teamId, userId } = req.params as { teamId: string; userId: string };
 
-    // Check requester is a LEAD of this team
-    const requesterMembership = await TeamMember.findOne({
-      userId: new Types.ObjectId(req.userId!),
-      teamId: new Types.ObjectId(teamId),
-    }).lean();
-
-    if (!requesterMembership || requesterMembership.role !== 'LEAD') {
-      return res.status(403).json({ message: 'Only team leads can reject members' });
-    }
-
     // Find the pending membership
     const pendingMember = await TeamMember.findOne({
       userId: new Types.ObjectId(userId),
@@ -872,11 +954,42 @@ router.post(
       return res.status(404).json({ message: 'Pending membership not found' });
     }
 
+    // Mirror approval tiers: MEMBER → LEAD, LEAD → MANAGER, MANAGER → org admin.
+    const requesterMembership = await TeamMember.findOne({
+      userId: new Types.ObjectId(req.userId!),
+      teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
+    }).lean();
+
+    const canReject: Record<string, string[]> = {
+      LEAD: ['MEMBER'],
+      MANAGER: ['MEMBER', 'LEAD'],
+    };
+    const requesterOrgRole = req.userOrg?.orgRole ?? null;
+    if (pendingMember.role === 'MANAGER') {
+      if (requesterOrgRole !== 'admin' && requesterOrgRole !== 'super_admin') {
+        return res.status(403).json({ message: 'Only an organization admin can reject a manager' });
+      }
+    } else if (!requesterMembership || !canReject[requesterMembership.role]?.includes(pendingMember.role)) {
+      return res.status(403).json({ message: `A ${requesterMembership?.role ?? 'non-member'} cannot reject a ${pendingMember.role}` });
+    }
+
     // Delete the pending membership (reject)
     await TeamMember.findOneAndDelete({
       userId: new Types.ObjectId(userId),
       teamId: new Types.ObjectId(teamId),
     });
+
+    // Clear the invitation so the user can be re-invited later. It may still
+    // be ACCEPTED (from when they accepted the original invite), which would
+    // otherwise block re-invite on the unique (email, teamId) index.
+    const rejectedUser = await User.findById(userId).select('email').lean();
+    if (rejectedUser?.email) {
+      await TeamInvitation.deleteMany({
+        teamId: new Types.ObjectId(teamId),
+        email: rejectedUser.email,
+      });
+    }
 
     // Notify the rejected user
     const team = await Team.findById(teamId).select('name').lean();
@@ -906,6 +1019,7 @@ router.get(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!requesterMembership || requesterMembership.role !== 'LEAD') {
@@ -944,6 +1058,7 @@ router.patch(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!requesterMembership || (requesterMembership.role !== 'LEAD' && requesterMembership.role !== 'MANAGER')) {
@@ -1005,6 +1120,7 @@ router.patch(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!requesterMembership || (requesterMembership.role !== 'LEAD' && requesterMembership.role !== 'MANAGER')) {
@@ -1014,15 +1130,22 @@ router.patch(
     const targetMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(userId),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!targetMembership) {
       return res.status(404).json({ message: 'Team member not found' });
     }
 
+    // Only MEMBER accounts can be edited from a team — never other LEADs,
+    // MANAGERs, or org-level accounts (a team role must not become account takeover).
+    if (targetMembership.role !== 'MEMBER') {
+      return res.status(403).json({ message: 'Can only edit team member profiles' });
+    }
+
     // Profile edits touch the global account: keep them inside the org
     const targetAccount = await User.findById(userId)
-      .select('email organizationId')
+      .select('email organizationId orgRole accountType')
       .lean();
     if (!targetAccount) {
       return res.status(404).json({ message: 'User not found' });
@@ -1031,6 +1154,11 @@ router.patch(
     const targetOrg = targetAccount.organizationId?.toString() ?? null;
     if (requesterOrg !== targetOrg) {
       return res.status(403).json({ message: 'Member belongs to a different organization' });
+    }
+
+    // Org-level accounts are managed at the organization level, not by a team.
+    if (targetAccount.orgRole || targetAccount.accountType === 'corporate') {
+      return res.status(403).json({ message: 'Org-level accounts cannot be edited from a team' });
     }
 
     const data: Record<string, string> = {};
@@ -1060,7 +1188,14 @@ router.patch(
       return res.status(400).json({ message: 'No profile changes provided' });
     }
 
-    const updatedUser = await User.findByIdAndUpdate(userId, { $set: data }, { returnDocument: 'after' })
+    // Changing the login email is an identity change — force re-auth so it
+    // can't be silently combined with a password reset to take over the account.
+    const setData: Record<string, any> = { ...data };
+    if (data.email) {
+      setData.forcePasswordChange = true;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(userId, { $set: setData }, { returnDocument: 'after' })
       .select('name email updatedAt')
       .lean();
 
@@ -1090,6 +1225,7 @@ router.post(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!requesterMembership || (requesterMembership.role !== 'LEAD' && requesterMembership.role !== 'MANAGER')) {
@@ -1126,9 +1262,16 @@ router.post(
     const temporaryPassword = generateTemporaryPassword();
     const { salt, hashedPassword } = await hashPassword(temporaryPassword);
 
+    // Revoke all existing sessions, bump tokenVersion, and force a password
+    // change so the temporary password isn't permanently valid.
+    await RefreshToken.deleteMany({ userId: userId as any });
+
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: { hashedPassword, passwordSalt: salt, isActive: true } },
+      {
+        $set: { hashedPassword, passwordSalt: salt, isActive: true, forcePasswordChange: true },
+        $inc: { tokenVersion: 1 },
+      },
       { returnDocument: 'after' }
     )
       .select('email name')
@@ -1164,6 +1307,7 @@ router.delete(
     const requesterMembership = await TeamMember.findOne({
       userId: new Types.ObjectId(req.userId!),
       teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
     }).lean();
 
     if (!requesterMembership) {
@@ -1175,16 +1319,31 @@ router.delete(
       return res.status(403).json({ message: 'Only managers and team leads can remove members' });
     }
 
-    // Prevent removing the last manager
-    if (requesterMembership.role === 'LEAD') {
-      // LEAD can only remove MEMBER role users
-      const targetMembership = await TeamMember.findOne({
-        userId: new Types.ObjectId(userId),
-        teamId: new Types.ObjectId(teamId),
-      }).lean();
+    // Prevent removing the last manager / lead — never leave a team without a leader.
+    const targetMembership = await TeamMember.findOne({
+      userId: new Types.ObjectId(userId),
+      teamId: new Types.ObjectId(teamId),
+      status: 'ACCEPTED',
+    }).lean();
 
-      if (targetMembership?.role !== 'MEMBER') {
-        return res.status(403).json({ message: 'LEAD can only remove MEMBER role users' });
+    if (!targetMembership) {
+      return res.status(404).json({ message: 'Team member not found' });
+    }
+
+    // LEAD can only remove MEMBER role users
+    if (requesterMembership.role === 'LEAD' && targetMembership.role !== 'MEMBER') {
+      return res.status(403).json({ message: 'LEAD can only remove MEMBER role users' });
+    }
+
+    if (targetMembership.role === 'LEAD' || targetMembership.role === 'MANAGER') {
+      const remainingLeaders = await TeamMember.countDocuments({
+        teamId: new Types.ObjectId(teamId),
+        status: 'ACCEPTED',
+        role: { $in: ['LEAD', 'MANAGER'] },
+        _id: { $ne: targetMembership._id },
+      });
+      if (remainingLeaders === 0) {
+        return res.status(403).json({ message: 'Cannot remove the last team leader' });
       }
     }
 
@@ -1206,6 +1365,7 @@ router.delete('/:teamId', apiLimiter, authenticate, asyncHandler(async (req: Aut
   const requesterMembership = await TeamMember.findOne({
     userId: new Types.ObjectId(req.userId!),
     teamId: new Types.ObjectId(teamId),
+    status: 'ACCEPTED',
   }).lean();
 
   const team = await Team.findById(teamId).select('projectId').lean();
@@ -1221,6 +1381,13 @@ router.delete('/:teamId', apiLimiter, authenticate, asyncHandler(async (req: Aut
   if (!canDeleteTeam) {
     return res.status(403).json({ message: 'Only team owners or leaders can delete a team' });
   }
+
+  // Remove associated rows so former members aren't left with orphaned references.
+  await Promise.all([
+    TeamMember.deleteMany({ teamId: new Types.ObjectId(teamId) }),
+    TeamInvitation.deleteMany({ teamId: new Types.ObjectId(teamId) }),
+    TeamChatMessage.deleteMany({ teamId: new Types.ObjectId(teamId) }),
+  ]);
 
   await Team.findByIdAndDelete(teamId);
 

@@ -215,8 +215,7 @@ const Tasks: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto"
-      style={{ background: 'radial-gradient(ellipse 70% 50% at 15% 5%, rgba(91,63,214,0.07) 0%, transparent 55%),radial-gradient(ellipse 50% 40% at 90% 90%, rgba(244,114,182,0.05) 0%, transparent 55%),#FCFBFF' }}>
+    <div className="flex-1 overflow-y-auto bg-background">
       <div className="max-w-5xl mx-auto p-7">
         <div className="space-y-6">
           <ConfirmDialog
@@ -237,11 +236,11 @@ const Tasks: React.FC = () => {
       {/* Create Task Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => { if (!creating) { setShowCreateModal(false); resetCreateForm(); } }}>
-          <div className="w-full max-w-lg mx-4 rounded-2xl border border-[#E4E0F5] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 32px rgba(91,63,214,0.12)' }}>
-            <div className="flex items-center justify-between border-b border-[#E4E0F5] px-6 py-4">
-              <h2 className="text-xl font-bold text-[#1D1B22]">Create Task</h2>
+          <div className="w-full max-w-lg mx-4 rounded-xl border border-border bg-card" onClick={(e) => e.stopPropagation()} style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 32px rgba(124,58,237,0.12)' }}>
+            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+              <h2 className="text-xl font-bold text-foreground">Create Task</h2>
               <button
-                className="text-[#64607A] hover:text-[#1D1B22] transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
                 onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
                 disabled={creating}
               >
@@ -253,19 +252,19 @@ const Tasks: React.FC = () => {
             <div className="space-y-4 px-6 py-5">
               {/* Error */}
               {createError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
                   {createError}
                 </div>
               )}
 
               {/* Meeting selector */}
               <div>
-                <label htmlFor="task-meeting" className="block text-sm font-medium text-[#1D1B22] mb-1.5">
-                  Meeting <span className="text-red-500">*</span>
+                <label htmlFor="task-meeting" className="block text-sm font-medium text-foreground mb-1.5">
+                  Meeting <span className="text-destructive">*</span>
                 </label>
                 <select
                   id="task-meeting"
-                  className="w-full rounded-xl border border-[#E4E0F5] bg-white pl-4 pr-8 py-2.5 text-sm text-[#1D1B22] outline-none transition-all focus:border-[#5B3FD6] focus:ring-2 focus:ring-[#5B3FD6]/20 appearance-none cursor-pointer"
+                  className="w-full rounded-lg border border-border bg-input-background pl-4 pr-8 py-2.5 text-sm text-foreground outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20 appearance-none cursor-pointer"
                   style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}
                   value={createForm.meetingId}
                   onChange={(e) => handleCreateFormChange('meetingId', e.target.value)}
@@ -280,8 +279,8 @@ const Tasks: React.FC = () => {
 
               {/* Title */}
               <div>
-                <label htmlFor="task-title" className="block text-sm font-medium text-[#1D1B22] mb-1.5">
-                  Title <span className="text-red-500">*</span>
+                <label htmlFor="task-title" className="block text-sm font-medium text-foreground mb-1.5">
+                  Title <span className="text-destructive">*</span>
                 </label>
                 <Input
                   id="task-title"
@@ -294,10 +293,10 @@ const Tasks: React.FC = () => {
 
               {/* Description */}
               <div>
-                <label htmlFor="task-description" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Description</label>
+                <label htmlFor="task-description" className="block text-sm font-medium text-foreground mb-1.5">Description</label>
                 <textarea
                   id="task-description"
-                  className="w-full min-h-[80px] rounded-xl border border-[#E4E0F5] bg-white px-4 py-2.5 text-sm text-[#1D1B22] outline-none transition-all focus:border-[#5B3FD6] focus:ring-2 focus:ring-[#5B3FD6]/20 resize-none placeholder:text-[#64607A]"
+                  className="w-full min-h-[80px] rounded-lg border border-border bg-input-background px-4 py-2.5 text-sm text-foreground outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none placeholder:text-muted-foreground"
                   value={createForm.description}
                   onChange={(e) => handleCreateFormChange('description', e.target.value)}
                   placeholder="Optional details..."
@@ -308,7 +307,7 @@ const Tasks: React.FC = () => {
               {/* Assignee + Due Date */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="task-assignee" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Assignee</label>
+                  <label htmlFor="task-assignee" className="block text-sm font-medium text-foreground mb-1.5">Assignee</label>
                   <Input
                     id="task-assignee"
                     value={createForm.assignee}
@@ -318,7 +317,7 @@ const Tasks: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="task-due-date" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Due Date</label>
+                  <label htmlFor="task-due-date" className="block text-sm font-medium text-foreground mb-1.5">Due Date</label>
                   <Input
                     id="task-due-date"
                     type="date"
@@ -331,10 +330,10 @@ const Tasks: React.FC = () => {
 
               {/* Priority */}
               <div>
-                <label htmlFor="task-priority" className="block text-sm font-medium text-[#1D1B22] mb-1.5">Priority</label>
+                <label htmlFor="task-priority" className="block text-sm font-medium text-foreground mb-1.5">Priority</label>
                 <select
                   id="task-priority"
-                  className="w-full rounded-xl border border-[#E4E0F5] bg-white pl-4 pr-8 py-2.5 text-sm text-[#1D1B22] outline-none transition-all focus:border-[#5B3FD6] focus:ring-2 focus:ring-[#5B3FD6]/20 appearance-none cursor-pointer"
+                  className="w-full rounded-lg border border-border bg-input-background pl-4 pr-8 py-2.5 text-sm text-foreground outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20 appearance-none cursor-pointer"
                   style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}
                   value={createForm.priority}
                   onChange={(e) => handleCreateFormChange('priority', e.target.value)}
@@ -349,11 +348,11 @@ const Tasks: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="flex justify-end gap-3 border-t border-[#E4E0F5] px-6 py-4">
-              <Button variant="outline" className="rounded-full" onClick={() => { setShowCreateModal(false); resetCreateForm(); }} disabled={creating}>
+            <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
+              <Button variant="outline" className="rounded-lg" onClick={() => { setShowCreateModal(false); resetCreateForm(); }} disabled={creating}>
                 Cancel
               </Button>
-               <Button className="rounded-full" onClick={handleCreateTask} isLoading={creating}>
+               <Button className="rounded-lg" onClick={handleCreateTask} isLoading={creating}>
                 {creating ? 'Creating...' : 'Create Task'}
               </Button>
             </div>
@@ -369,7 +368,7 @@ const Tasks: React.FC = () => {
             Track and manage all tasks extracted from your meetings
           </p>
         </div>
-        <Button className="rounded-full" onClick={() => { resetCreateForm(); setShowCreateModal(true); }}>Create Task</Button>
+        <Button className="rounded-lg" onClick={() => { resetCreateForm(); setShowCreateModal(true); }}>Create Task</Button>
       </div>
 
       {/* Filters */}
@@ -377,9 +376,9 @@ const Tasks: React.FC = () => {
         <div className="flex gap-2 items-center justify-between flex-wrap">
           <div className="flex gap-2">
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Status</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Status</label>
               <select
-                className="min-w-[140px] pl-3 pr-8 py-1 border rounded-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-300 dark:border-gray-600 appearance-none cursor-pointer"
+                className="min-w-[140px] pl-3 pr-8 py-1 border rounded-lg text-sm bg-input-background border border-border text-foreground appearance-none cursor-pointer"
                 style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
@@ -391,9 +390,9 @@ const Tasks: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Priority</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Priority</label>
               <select
-                className="min-w-[140px] pl-3 pr-8 py-1 border rounded-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-300 dark:border-gray-600 appearance-none cursor-pointer"
+                className="min-w-[140px] pl-3 pr-8 py-1 border rounded-lg text-sm bg-input-background border border-border text-foreground appearance-none cursor-pointer"
                 style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
                 value={filterPriority}
                 onChange={(e) => setFilterPriority(e.target.value)}
@@ -414,7 +413,7 @@ const Tasks: React.FC = () => {
                 className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
                   !showTeamItems
                     ? 'bg-primary text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600'
+                    : 'bg-muted text-foreground hover:bg-muted/50'
                 }`}
               >
                 My Items
@@ -424,7 +423,7 @@ const Tasks: React.FC = () => {
                 className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
                   showTeamItems
                     ? 'bg-primary text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600'
+                    : 'bg-muted text-foreground hover:bg-muted/50'
                 }`}
               >
                 Team Items
@@ -454,10 +453,10 @@ const Tasks: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-muted-foreground">Overdue</p>
-              <p className="text-2xl font-bold text-red-600">{groupedItems.overdue.length}</p>
+              <p className="text-2xl font-bold text-destructive">{groupedItems.overdue.length}</p>
             </div>
-            <div className="w-10 h-10 bg-white/[0.03] rounded-lg flex items-center justify-center">
-              <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-10 h-10 bg-muted/50 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-destructive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
@@ -470,7 +469,7 @@ const Tasks: React.FC = () => {
               <p className="text-sm font-medium text-muted-foreground">In Progress</p>
               <p className="text-2xl font-bold">{groupedItems.upcoming.length + groupedItems.today.length}</p>
             </div>
-            <div className="w-10 h-10 bg-white/[0.03] rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-muted/50 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -484,7 +483,7 @@ const Tasks: React.FC = () => {
               <p className="text-sm font-medium text-muted-foreground">Completed</p>
               <p className="text-2xl font-bold text-cyan-300">{groupedItems.completed.length}</p>
             </div>
-            <div className="w-10 h-10 bg-white/[0.03] rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-muted/50 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -497,7 +496,7 @@ const Tasks: React.FC = () => {
       <Card className="p-6">
         <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Search</label>
+            <label className="block text-sm font-medium text-foreground mb-2">Search</label>
             <Input
               type="text"
               placeholder="Search tasks..."
@@ -506,9 +505,9 @@ const Tasks: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Status</label>
+            <label className="block text-sm font-medium text-foreground mb-2">Status</label>
             <select
-              className="w-full pl-3 pr-8 py-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-300 dark:border-gray-600 appearance-none cursor-pointer"
+              className="w-full pl-3 pr-8 py-2 border rounded-md bg-input-background border border-border text-foreground appearance-none cursor-pointer"
               style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
               value={filterStatus}
               onChange={(e) => {
@@ -522,9 +521,9 @@ const Tasks: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Priority</label>
+            <label className="block text-sm font-medium text-foreground mb-2">Priority</label>
             <select
-              className="w-full pl-3 pr-8 py-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-300 dark:border-gray-600 appearance-none cursor-pointer"
+              className="w-full pl-3 pr-8 py-2 border rounded-md bg-input-background border border-border text-foreground appearance-none cursor-pointer"
               style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
               value={filterPriority}
               onChange={(e) => {
@@ -551,7 +550,7 @@ const Tasks: React.FC = () => {
           {/* Overdue */}
           {groupedItems.overdue.length > 0 && (
             <div>
-              <h2 className="text-lg font-semibold mb-3 text-red-600 flex items-center">
+              <h2 className="text-lg font-semibold mb-3 text-destructive flex items-center">
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -584,7 +583,7 @@ const Tasks: React.FC = () => {
                             </span>
                           )}
                           {item.dueDate && (
-                            <span className="flex items-center text-red-600">
+                            <span className="flex items-center text-destructive">
                               <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                               </svg>
@@ -601,7 +600,7 @@ const Tasks: React.FC = () => {
                           )}
                         </div>
                       </div>
-                      <Button size="sm" className="rounded-full" onClick={() => handleCompleteTask(item.id)}>
+                      <Button size="sm" className="rounded-lg" onClick={() => handleCompleteTask(item.id)}>
                         Complete
                       </Button>
                     </div>
@@ -656,7 +655,7 @@ const Tasks: React.FC = () => {
                           )}
                         </div>
                       </div>
-                      <Button size="sm" className="rounded-full" onClick={() => handleCompleteTask(item.id)}>
+                      <Button size="sm" className="rounded-lg" onClick={() => handleCompleteTask(item.id)}>
                         Complete
                       </Button>
                     </div>
@@ -719,7 +718,7 @@ const Tasks: React.FC = () => {
                           )}
                         </div>
                       </div>
-                      <Button size="sm" className="rounded-full" onClick={() => handleCompleteTask(item.id)}>
+                      <Button size="sm" className="rounded-lg" onClick={() => handleCompleteTask(item.id)}>
                         Complete
                       </Button>
                     </div>
@@ -731,8 +730,8 @@ const Tasks: React.FC = () => {
 
           {filteredItems.length === 0 && (
             <Card className="p-12 text-center">
-              <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="mx-auto w-16 h-16 bg-muted rounded-lg flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
               </div>
@@ -741,7 +740,7 @@ const Tasks: React.FC = () => {
                 Upload meetings to automatically extract tasks
               </p>
               <Link to="/dashboard/upload">
-                <Button className="rounded-full">Upload Meeting</Button>
+                <Button className="rounded-lg">Upload Meeting</Button>
               </Link>
             </Card>
           )}

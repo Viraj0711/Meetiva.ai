@@ -2,8 +2,9 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import z from 'zod';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { canManageProject } from '../middleware/authorizeOrg';
 import { apiLimiter } from '../lib/rateLimiters';
-import { validate } from '../lib/validation';
+import { validate, validateObjectIdParam } from '../lib/validation';
 import { asyncHandler } from '../lib/errors';
 import { normalizeEmail, emailQueryFilter } from '../lib/email';
 import { hashPassword } from '../lib/password';
@@ -19,6 +20,9 @@ import { Types } from 'mongoose';
 const log = createLogger('meetiva:invites');
 
 const router = Router();
+
+// Validate projectId as an ObjectId on every /project/:projectId route
+router.param('projectId', validateObjectIdParam('projectId'));
 
 // ── Validation schemas ─────────────────────────────────────────────────────
 
@@ -38,6 +42,7 @@ const createTeamInviteSchema = z.object({
 const acceptInviteSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
   name: z.string().trim().min(2).max(50),
+  email: z.string().email().optional(),
 });
 
 // ── Helper: generate invite token ──────────────────────────────────────────
@@ -494,14 +499,22 @@ router.get(
   authenticate,
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { projectId } = req.params;
-    const userId = req.userId!;
 
-    const user = await User.findById(userId)
-      .select('orgRole organizationId')
-      .lean();
+    // Verify the project exists before scoping invites to it.
+    const project = await Project.findById(projectId as string).select('organizationId name').lean();
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
 
-    if (!user?.orgRole || !['super_admin', 'admin', 'manager'].includes(user.orgRole)) {
+    if (!req.userOrg) {
       return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    // Enforce organizationId match (admin: own org; manager: own org +
+    // assigned project; super_admin: any). Reuses the shared canManageProject.
+    const canManage = await canManageProject(req.userId!, projectId as string, req.userOrg);
+    if (!canManage) {
+      return res.status(403).json({ message: 'Insufficient permissions for this project' });
     }
 
     const invites = await InviteToken.find({

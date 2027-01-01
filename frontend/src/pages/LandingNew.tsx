@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Play, Zap, Target, Users, Brain, Calendar, FileText } from 'lucide-react';
+import { ArrowRight, Play, Zap, Target, Users, Brain, Calendar, FileText, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setTheme } from '@/store/slices/uiSlice';
 
 const STEPS = [
   { n: '01', title: 'Upload or connect live meetings', desc: 'Drop recordings, transcripts, or call links directly into the workspace.' },
@@ -10,62 +12,20 @@ const STEPS = [
   { n: '03', title: 'Momentum keeps moving', desc: 'Calendar sync, reminders, and ownership keep the entire team aligned.' },
 ];
 
-const TESTIMONIALS = [
-  { quote: 'Meetiva cut our post-meeting admin time in half. Summaries are accurate and tasks sync directly into our calendar.', name: 'Sarah K.', role: 'Head of Product, Vercel', initials: 'SK' },
-  { quote: 'The AI extracts exactly the right signal. Our team spends zero time writing recaps and 100% time executing.', name: 'James L.', role: 'Engineering Lead, Linear', initials: 'JL' },
-  { quote: 'It feels like having an executive assistant in every meeting. The quality of decisions we capture has improved dramatically.', name: 'Priya M.', role: 'COO, Notion', initials: 'PM' },
-];
-
-
 const FEATURES = [
-  { icon: Zap, title: 'Instant AI summaries', desc: 'Every recording becomes a structured summary in under 60 seconds. No editing. No templates. Just signal.', tags: ['Decisions captured', 'Context preserved', 'Shareable instantly'], color: 'primary' },
-  { icon: Target, title: 'Task extraction', desc: 'Owners, due dates, and priorities surface automatically from the conversation.', tags: ['Assign owners', 'Set due dates', 'Priority ranking'], color: 'accent' },
-  { icon: Calendar, title: 'Calendar sync', desc: 'Follow-up events created automatically in Google or Outlook.', tags: ['Google Calendar', 'Outlook', 'Two-way sync'], color: 'success' },
-  { icon: Brain, title: 'Team intelligence', desc: 'Spot trends across meetings, teams, and velocity over time.', tags: ['Cross-meeting insights', 'Velocity tracking', 'Pattern detection'], color: 'secondary' },
-  { icon: Users, title: 'Collaboration hub', desc: 'Shared workspaces so every teammate stays aligned and unblocked.', tags: ['Shared workspaces', 'Team comments', 'Real-time updates'], color: 'warning' },
-  { icon: FileText, title: 'Minutes & exports', desc: 'Professional minutes, PDF exports, and shareable links in one click.', tags: ['PDF export', 'Share links', 'Templates'], color: 'primary' },
+  { icon: Zap, title: 'Instant AI summaries', desc: 'Every recording becomes a structured summary in under 60 seconds. No editing. No templates. Just signal.', tags: ['Decisions captured', 'Context preserved', 'Shareable instantly'] },
+  { icon: Target, title: 'Task extraction', desc: 'Owners, due dates, and priorities surface automatically from the conversation.', tags: ['Assign owners', 'Set due dates', 'Priority ranking'] },
+  { icon: Calendar, title: 'Calendar sync', desc: 'Follow-up events created automatically in Google or Outlook.', tags: ['Google Calendar', 'Outlook', 'Two-way sync'] },
+  { icon: Brain, title: 'Team intelligence', desc: 'Spot trends across meetings, teams, and velocity over time.', tags: ['Cross-meeting insights', 'Velocity tracking', 'Pattern detection'] },
+  { icon: Users, title: 'Collaboration hub', desc: 'Shared workspaces so every teammate stays aligned and unblocked.', tags: ['Shared workspaces', 'Team comments', 'Real-time updates'] },
+  { icon: FileText, title: 'Minutes & exports', desc: 'Professional minutes, PDF exports, and shareable links in one click.', tags: ['PDF export', 'Share links', 'Templates'] },
 ];
-
-function GlobalStyles() {
-  return (
-    <style>{`
-      @keyframes float {
-        0%,100% { transform: translateY(0px) rotate(0deg); }
-        40%      { transform: translateY(-10px) rotate(0.8deg); }
-        70%      { transform: translateY(-5px) rotate(-0.5deg); }
-      }
-      @keyframes float-slow {
-        0%,100% { transform: translateY(0px); }
-        50%      { transform: translateY(-8px); }
-      }
-      @keyframes pulse-ring {
-        0%   { transform: scale(1); opacity: 0.6; }
-        100% { transform: scale(2.2); opacity: 0; }
-      }
-      @keyframes ping-slow {
-        0%   { transform: scale(1); opacity: 0.4; }
-        100% { transform: scale(1.8); opacity: 0; }
-      }
-      .card-float   { animation: float 7s ease-in-out infinite; }
-      .premium-card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
-      .premium-card:hover { transform: translateY(-4px); }
-      .live-dot::after {
-        content: '';
-        position: absolute; inset: 0;
-        border-radius: 50%;
-        background: var(--accent);
-        animation: pulse-ring 1.8s ease-out infinite;
-      }
-      .ping-circle {
-        animation: ping-slow 2s ease-out infinite;
-      }
-    `}</style>
-  );
-}
 
 const LandingNew: React.FC = () => {
   const navigate = useNavigate();
   const [activeNav, setActiveNav] = useState<string | null>(null);
+  const theme = useAppSelector((state) => state.ui.theme);
+  const dispatch = useAppDispatch();
 
   const scrollTo = (id: string) => {
     setActiveNav(id);
@@ -74,17 +34,13 @@ const LandingNew: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <GlobalStyles />
-
       {/* ── NAV ── */}
-      <header className="sticky top-0 z-50 border-b border-border/50"
-        style={{ background: 'rgba(250,245,255,0.85)', backdropFilter: 'blur(20px)' }}>
+      <header className="relative z-20">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-primary-foreground font-display font-bold text-lg"
-              style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>M</div>
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center text-primary-foreground font-display font-bold text-lg"
+              style={{ background: 'var(--primary)' }}>M</div>
             <span className="font-display font-bold text-foreground text-xl tracking-tight">Meetiva</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">AI</span>
           </div>
           <nav className="hidden md:flex items-center gap-1">
             {(['Features', 'Workflow', 'Pricing'] as const).map((l) => {
@@ -95,7 +51,7 @@ const LandingNew: React.FC = () => {
                   variant="ghost"
                   size="sm"
                   onClick={() => scrollTo(l.toLowerCase())}
-                  className={isActive ? 'bg-primary/10 text-primary' : ''}
+                  className={isActive ? 'text-primary font-medium' : 'text-muted-foreground hover:text-foreground'}
                 >
                   {l}
                 </Button>
@@ -109,44 +65,38 @@ const LandingNew: React.FC = () => {
             <Button onClick={() => navigate('/register')} size="sm">
               Get started
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const next = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
+                dispatch(setTheme(next));
+              }}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </Button>
           </div>
         </div>
       </header>
 
       {/* ── HERO ── */}
-      <section id="hero" className="relative overflow-hidden pt-10 pb-6 lg:pt-20 lg:pb-16">
-        <div className="absolute inset-0 pointer-events-none opacity-50"
-          style={{ backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.07) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px' }} />
-        <div className="absolute -top-40 right-[-80px] w-[680px] h-[680px] rounded-full pointer-events-none blur-[50px]"
-          style={{ background: 'radial-gradient(circle, rgba(124,58,237,0.14) 0%, transparent 65%)' }} />
-        <div className="absolute top-32 right-32 w-[360px] h-[360px] rounded-full pointer-events-none blur-[60px]"
-          style={{ background: 'radial-gradient(circle, rgba(8,145,178,0.1) 0%, transparent 70%)' }} />
-
+      <section id="hero" className="relative pt-10 pb-6 lg:pt-24 lg:pb-20">
         <div className="relative max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-            <div className="text-center lg:text-left">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full mb-5 mx-auto lg:mx-0"
-                style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.15)' }}>
-                <span className="relative w-2 h-2 flex-shrink-0">
-                  <span className="live-dot absolute inset-0 rounded-full" style={{ background: 'var(--accent)' }} />
-                  <span className="relative block w-2 h-2 rounded-full" style={{ background: 'var(--accent)' }} />
-                </span>
-                <span className="text-[11px] font-bold tracking-widest uppercase text-primary">AI Meeting Intelligence — Now in Beta</span>
-              </div>
-
+          <div className="grid grid-cols-12 gap-10 lg:gap-16 items-center">
+            <div className="col-span-12 lg:col-span-7 text-center lg:text-left">
               <h1 className="mb-6 font-display font-bold tracking-tight leading-[1.08] text-foreground"
                 style={{ fontSize: 'clamp(36px, 4.5vw, 56px)' }}>
                 Every meeting becomes
                 <br />
-                <span className="text-gradient-primary">a decision engine.</span>
+                <span className="font-mono text-primary">a decision engine.</span>
               </h1>
 
-              <p className="mb-7 text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto lg:mx-0"
-                style={{ fontSize: 18, lineHeight: 1.72 }}>
+              <p className="mb-8 text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto lg:mx-0">
                 Meetiva listens, extracts the signal, and hands your team summaries, tasks, and calendar sync — before you close the tab.
               </p>
 
-              <div className="flex flex-wrap gap-3 justify-center lg:justify-start mb-7">
+              <div className="flex flex-wrap gap-3 justify-center lg:justify-start mb-8">
                 <Button onClick={() => navigate('/register')} size="lg">
                   Start for free <ArrowRight size={16} />
                 </Button>
@@ -155,72 +105,59 @@ const LandingNew: React.FC = () => {
                 </Button>
               </div>
 
-              <div className="flex items-center gap-3 justify-center lg:justify-start">
-                <div className="flex -space-x-2">
-                  {['var(--primary)', 'var(--secondary)', 'var(--accent)', 'var(--success)'].map((c, i) => (
-                    <div key={i} className="w-8 h-8 rounded-full border-2 border-background flex items-center justify-center text-primary-foreground text-[10px] font-bold"
-                      style={{ background: c }}>
-                    {['SK','JL','PM','AR'][i]}
-                  </div>
-                  ))}
-                </div>
-                <div className="hidden sm:block">
-                  <div className="text-sm font-bold text-foreground">10,000+ teams</div>
-                  <div className="text-xs text-muted-foreground">trust Meetiva every day</div>
-                </div>
+              <div className="flex items-center gap-3 justify-center lg:justify-start text-sm">
+                <div className="text-muted-foreground">10,000+ teams</div>
+                <div className="w-px h-4 bg-border mx-2"></div>
+                <div className="text-muted-foreground">trust Meetiva every day</div>
               </div>
             </div>
 
             {/* RIGHT — Mockup */}
-            <div className="relative hidden lg:block">
-              <Card className="card-float rounded-2xl overflow-hidden border-primary/10" hover padding={false}
-                style={{ boxShadow: '0 0 0 1px rgba(124,58,237,0.06), 0 40px 100px rgba(124,58,237,0.16), 0 8px 24px rgba(0,0,0,0.06)' }}>
-                <div className="border-b px-4 py-2.5 flex items-center gap-3"
-                  style={{ background: 'rgba(124,58,237,0.04)', borderColor: 'rgba(124,58,237,0.1)' }}>
+            <div className="col-span-12 lg:col-span-5 relative hidden lg:block">
+              <Card className="rounded-lg overflow-hidden border-border"
+                style={{ background: 'var(--background)' }}>
+                <div className="border-b border-border px-4 py-2.5 flex items-center gap-3">
                   <div className="flex gap-1.5">
-                    <div className="w-3 h-3 rounded-full bg-red-400" />
-                    <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                    <div className="w-3 h-3 rounded-full bg-green-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
                   </div>
-                  <div className="flex-1 rounded-lg py-1 px-3 text-[11px] text-muted-foreground" style={{ background: 'rgba(124,58,237,0.08)' }}>
+                  <div className="flex-1 rounded-md py-1 px-3 text-[11px] text-muted-foreground" style={{ background: 'var(--muted)' }}>
                     app.meetiva.ai/workspace
                   </div>
                 </div>
-                <div className="p-5" style={{ background: 'rgba(124,58,237,0.04)' }}>
-                  <Card className="mb-3 border-primary/10 shadow-elevation-1" padding={false}
-                    style={{ background: 'white', borderColor: 'rgba(124,58,237,0.1)', boxShadow: '0 2px 12px rgba(124,58,237,0.08)' }}>
-                    <CardContent className="p-5">
+                <div className="p-5">
+                  <Card className="border-border p-5 mb-4" style={{ background: 'var(--card)' }}>
+                    <CardContent className="p-0">
                       <div className="flex items-center justify-between mb-3">
                         <div>
-                          <div className="text-[10px] font-bold uppercase tracking-widest mb-0.5 text-primary">Product Review · Today</div>
-                          <div className="text-sm font-bold text-foreground">Q3 Design Sync</div>
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-primary mb-0.5">Q3 Design Sync</div>
+                          <div className="text-sm font-medium text-foreground">Product Review · Today</div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-success/10 text-success border border-success/20">Completed</span>
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-medium text-success border border-success/20 bg-success/5">Completed</span>
                       </div>
-                      <div className="rounded-xl p-3.5 mb-3" style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.15)' }}>
-                        <div className="text-[10px] font-bold uppercase tracking-widest mb-1.5 text-primary">✦ AI Summary</div>
+                      <div className="rounded-md p-3.5 mb-4 border border-border" style={{ background: 'var(--muted)' }}>
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1.5">AI Summary</div>
                         <p className="text-[12px] leading-relaxed text-foreground">Aligned on dashboard revisions. Sarah to finalize token system by Friday. James to review API endpoints before Thursday deploy.</p>
                       </div>
                       <div className="flex gap-1.5 flex-wrap">
-                        {['3 tasks','2 decisions','Calendar synced'].map(t => (
-                          <span key={t} className="px-2.5 py-1 rounded-full text-[10px] font-semibold"
-                            style={{ background: 'rgba(124,58,237,0.1)', color: 'var(--primary)', border: '1px solid rgba(124,58,237,0.15)' }}>{t}</span>
+                        {['3 tasks', '2 decisions', 'Calendar synced'].map(t => (
+                          <span key={t} className="px-2 py-0.5 rounded-md text-[10px] font-medium text-primary border border-primary/20 bg-primary/5">{t}</span>
                         ))}
                       </div>
                     </CardContent>
                   </Card>
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {[
-                      { icon: FileText, label: 'Summary ready', sub: '47s ago', color: 'primary' },
-                      { icon: Target, label: '3 tasks', sub: 'Assigned', color: 'accent' },
-                      { icon: Calendar, label: 'Synced', sub: '2 events', color: 'success' },
+                      { icon: FileText, label: 'Summary ready', sub: '47s ago' },
+                      { icon: Target, label: '3 tasks', sub: 'Assigned' },
+                      { icon: Calendar, label: 'Synced', sub: '2 events' },
                     ].map(item => (
-                      <Card key={item.label} className="bg-white rounded-xl p-3 flex flex-col gap-1.5 hover-lift"
-                        style={{ border: `1px solid ${item.color === 'primary' ? 'var(--primary)' : item.color === 'accent' ? 'var(--accent)' : 'var(--success)'}10`, boxShadow: `0 2px 8px ${item.color === 'primary' ? 'var(--primary)' : item.color === 'accent' ? 'var(--accent)' : 'var(--success)'}08` }}>
-                        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: `${item.color === 'primary' ? 'var(--primary)' : item.color === 'accent' ? 'var(--accent)' : 'var(--success)'}12` }}>
-                          <item.icon size={13} style={{ color: item.color === 'primary' ? 'var(--primary)' : item.color === 'accent' ? 'var(--accent)' : 'var(--success)' }} />
+                      <Card key={item.label} className="rounded-md border-border p-3 flex flex-col gap-1.5" style={{ background: 'var(--card)' }}>
+                        <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: 'var(--muted)' }}>
+                          <item.icon size={13} style={{ color: 'var(--muted-foreground)' }} />
                         </div>
-                        <div className="text-[11px] font-bold text-foreground">{item.label}</div>
+                        <div className="text-[11px] font-medium text-foreground">{item.label}</div>
                         <div className="text-[10px] text-muted-foreground">{item.sub}</div>
                       </Card>
                     ))}
@@ -230,67 +167,31 @@ const LandingNew: React.FC = () => {
             </div>
           </div>
         </div>
-
-        <div className="relative max-w-6xl mx-auto px-6 pt-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { v: '99.9%', l: 'Transcription accuracy', icon: Target, color: 'primary' },
-              { v: '< 60s', l: 'Time to first summary', icon: Zap, color: 'secondary' },
-              { v: '47%', l: 'Faster task follow-through', icon: ArrowRight, color: 'accent' },
-              { v: '10k+', l: 'Teams onboarded', icon: Users, color: 'success' },
-            ].map(s => (
-              <Card key={s.l} className="bg-white rounded-2xl p-5 flex items-start gap-3 hover-lift"
-                style={{ border: `1px solid ${s.color === 'primary' ? 'var(--primary)' : s.color === 'secondary' ? 'var(--secondary)' : s.color === 'accent' ? 'var(--accent)' : 'var(--success)'}12`, boxShadow: `0 2px 8px ${s.color === 'primary' ? 'var(--primary)' : s.color === 'secondary' ? 'var(--secondary)' : s.color === 'accent' ? 'var(--accent)' : 'var(--success)'}08, 0 8px 24px ${s.color === 'primary' ? 'var(--primary)' : s.color === 'secondary' ? 'var(--secondary)' : s.color === 'accent' ? 'var(--accent)' : 'var(--success)'}05` }}>
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${s.color === 'primary' ? 'var(--primary)' : s.color === 'secondary' ? 'var(--secondary)' : s.color === 'accent' ? 'var(--accent)' : 'var(--success)'}12` }}>
-                  <s.icon size={18} style={{ color: s.color === 'primary' ? 'var(--primary)' : s.color === 'secondary' ? 'var(--secondary)' : s.color === 'accent' ? 'var(--accent)' : 'var(--success)' }} />
-                </div>
-                <div>
-                  <div className="text-2xl font-bold tracking-tight leading-none mb-1" style={{ color: s.color === 'primary' ? 'var(--primary)' : s.color === 'secondary' ? 'var(--secondary)' : s.color === 'accent' ? 'var(--accent)' : 'var(--success)' }}>{s.v}</div>
-                  <div className="text-xs text-muted-foreground leading-snug">{s.l}</div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ── FEATURES ── */}
-      <section id="features" className="relative py-14 lg:py-20 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none opacity-50"
-          style={{ backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.07) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px' }} />
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(124,58,237,0.08) 0%, transparent 60%)' }} />
-
+      <section id="features" className="py-14 lg:py-20">
         <div className="relative max-w-6xl mx-auto px-6">
           <div className="text-center mb-10 lg:mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3 mx-auto"
-              style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.15)' }}>
-              <span className="text-[11px] font-bold tracking-widest uppercase text-primary">Built for momentum</span>
-            </div>
-            <h2 className="font-display font-bold text-foreground tracking-tight leading-tight"
+            <span className="text-[11px] font-bold tracking-widest uppercase text-primary">01 · Built for momentum</span>
+            <h2 className="mt-4 font-display font-bold tracking-tight leading-tight text-foreground"
               style={{ fontSize: 'clamp(32px, 4vw, 44px)' }}>
               Everything your team needs,<br />extracted automatically.
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
+          <div className="grid grid-cols-12 gap-5 lg:gap-6">
             {FEATURES.map((feature) => (
-              <Card key={feature.title} className="relative rounded-2xl overflow-hidden premium-card p-6 lg:p-8 h-full"
-                style={{
-                  background: `linear-gradient(135deg, ${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'}06 0%, white 55%)`,
-                  border: `1px solid ${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'}18`,
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(124,58,237,0.08), inset 0 1px 0 rgba(255,255,255,0.9)',
-                }}>
-                <div className="absolute top-0 left-0 right-0 h-[3px] rounded-t-[28px]" style={{ background: `linear-gradient(90deg, ${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'})` }} />
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5" style={{ background: `${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'}14`, boxShadow: `0 4px 14px ${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'}22` }}>
-                  <feature.icon size={22} style={{ color: feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)' }} />
+              <Card key={feature.title} className="col-span-12 md:col-span-6 lg:col-span-4 rounded-lg border-border p-6 lg:p-8 h-full"
+                style={{ background: 'var(--card)' }}>
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style={{ background: 'var(--muted)' }}>
+                  <feature.icon size={22} style={{ color: 'var(--muted-foreground)' }} />
                 </div>
                 <div className="font-display font-semibold text-foreground text-lg mb-2">{feature.title}</div>
                 <div className="text-sm text-muted-foreground leading-relaxed mb-5 max-w-sm">{feature.desc}</div>
                 <div className="flex gap-2 flex-wrap">
                   {feature.tags.map(t => (
-                    <span key={t} className="px-3 py-1.5 rounded-full text-[11px] font-semibold"
-                      style={{ background: `${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'}0D`, color: feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)', border: `1px solid ${feature.color === 'primary' ? 'var(--primary)' : feature.color === 'secondary' ? 'var(--secondary)' : feature.color === 'accent' ? 'var(--accent)' : feature.color === 'success' ? 'var(--success)' : 'var(--warning)'}18` }}>{t}</span>
+                    <span key={t} className="px-3 py-1 rounded-md text-[11px] font-medium text-muted-foreground border border-border">{t}</span>
                   ))}
                 </div>
               </Card>
@@ -300,40 +201,24 @@ const LandingNew: React.FC = () => {
       </section>
 
       {/* ── WORKFLOW ── */}
-      <section id="workflow" className="relative py-14 lg:py-20 overflow-hidden"
-        style={{ background: 'linear-gradient(180deg, var(--background) 0%, rgba(124,58,237,0.03) 50%, var(--background) 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none opacity-50"
-          style={{ backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.07) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px' }} />
-
+      <section id="workflow" className="py-14 lg:py-20">
         <div className="relative max-w-5xl mx-auto px-6">
           <div className="text-center mb-10 lg:mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3 mx-auto"
-              style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.15)' }}>
-              <span className="text-[11px] font-bold tracking-widest uppercase" style={{ color: 'var(--secondary)' }}>Workflow</span>
-            </div>
-            <h2 className="font-display font-bold text-foreground tracking-tight leading-tight"
+            <span className="text-[11px] font-bold tracking-widest uppercase text-primary">02 · Workflow</span>
+            <h2 className="mt-4 font-display font-bold tracking-tight leading-tight text-foreground"
               style={{ fontSize: 'clamp(32px, 4vw, 44px)' }}>
               From upload to action<br />in three steps.
             </h2>
           </div>
 
-          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="hidden md:block absolute top-[26px] left-[calc(16.67%+28px)] right-[calc(16.67%+28px)] h-[2px] pointer-events-none"
-              style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary), var(--accent))', opacity: 0.28 }} />
-
+          <div className="relative grid grid-cols-12 gap-8">
             {STEPS.map((step, i) => (
-              <div key={step.n} className="flex flex-col items-center text-center">
-                <div className="relative w-14 h-14 rounded-full flex items-center justify-center mb-6"
-                  style={i === 1
-                    ? { background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: '0 8px 24px rgba(124,58,237,0.4)' }
-                    : { background: 'white', border: `2px solid rgba(124,58,237,0.15)`, boxShadow: '0 4px 12px rgba(124,58,237,0.1)' }}>
-                  <span className="text-sm font-display font-bold" style={{ color: i === 1 ? 'white' : 'var(--primary)' }}>{step.n}</span>
-                  {i === 1 && (
-                    <div className="ping-circle absolute inset-0 rounded-full" style={{ background: 'rgba(124,58,237,0.15)' }} />
-                  )}
+              <div key={step.n} className="col-span-12 md:col-span-4 flex flex-col items-center text-center">
+                <div className="relative w-12 h-12 rounded-full flex items-center justify-center mb-6"
+                  style={{ background: i === 1 ? 'var(--primary)' : 'var(--card)', color: i === 1 ? 'white' : 'var(--primary)', border: i === 1 ? 'none' : '1px solid var(--border)' }}>
+                  <span className="text-sm font-display font-bold">{step.n}</span>
                 </div>
-                <Card className="bg-white rounded-2xl p-6 w-full hover-lift"
-                  style={{ border: '1px solid rgba(124,58,237,0.12)', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(124,58,237,0.08), inset 0 1px 0 rgba(255,255,255,0.9)' }}>
+                <Card className="rounded-lg border-border p-6 w-full" style={{ background: 'var(--card)' }}>
                   <div className="font-display font-semibold text-foreground text-sm mb-2">{step.title}</div>
                   <div className="text-sm text-muted-foreground leading-relaxed">{step.desc}</div>
                 </Card>
@@ -343,66 +228,12 @@ const LandingNew: React.FC = () => {
         </div>
       </section>
 
-      {/* ── TESTIMONIALS ── */}
-      <section className="relative py-14 lg:py-20">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-10 lg:mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3 mx-auto"
-              style={{ background: 'rgba(8,145,178,0.08)', border: '1px solid rgba(8,145,178,0.15)' }}>
-              <span className="text-[11px] font-bold tracking-widest uppercase" style={{ color: 'var(--accent)' }}>Loved by teams</span>
-            </div>
-            <h2 className="font-display font-bold text-foreground tracking-tight leading-tight"
-              style={{ fontSize: 'clamp(32px, 4vw, 44px)' }}>What our customers say</h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-            {TESTIMONIALS.map((t, i) => (
-              <Card key={t.name}
-                className={`relative flex flex-col gap-5 ${i === 1 ? 'md:-translate-y-4' : ''}`}
-                style={{
-                  border: `1px solid rgba(124,58,237,0.1)`,
-                  boxShadow: i === 1 ? '0 20px 60px rgba(124,58,237,0.14), 0 4px 12px rgba(0,0,0,0.04)' : '0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(124,58,237,0.08), inset 0 1px 0 rgba(255,255,255,0.9)'
-                }}>
-                <div style={{ fontSize: 72, lineHeight: 0.7, color: 'rgba(124,58,237,0.15)', fontFamily: 'Georgia, serif' }}>"</div>
-                <div className="flex gap-1">
-                  {[...Array(5)].map((_, si) => (
-                    <span key={si} style={{ color: 'var(--accent)', fontSize: 14 }}>★</span>
-                  ))}
-                </div>
-                <p className="text-base text-foreground leading-relaxed flex-1">"{t.quote}"</p>
-                <div className="flex items-center gap-3 pt-5" style={{ borderTop: '1px solid rgba(124,58,237,0.08)' }}>
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-primary-foreground text-xs font-bold flex-shrink-0"
-                    style={{
-                      background: i === 0 ? 'linear-gradient(135deg, var(--primary), var(--secondary))' : i === 1 ? 'linear-gradient(135deg, var(--accent), var(--warning))' : 'linear-gradient(135deg, var(--secondary), var(--primary))',
-                      boxShadow: `0 4px 12px ${i === 0 ? 'var(--primary)' : i === 1 ? 'var(--accent)' : 'var(--secondary)'}30`
-                    }}>
-                    {t.initials}
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-foreground">{t.name}</div>
-                    <div className="text-[11px] text-muted-foreground">{t.role}</div>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── PRICING ── */}
-      <section id="pricing" className="relative py-14 lg:py-20 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none opacity-50"
-          style={{ backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.07) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px' }} />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full pointer-events-none blur-[40px]"
-          style={{ background: 'radial-gradient(ellipse, rgba(124,58,237,0.09) 0%, transparent 65%)' }} />
-
+      <section id="pricing" className="py-14 lg:py-20">
         <div className="relative max-w-5xl mx-auto px-6">
           <div className="text-center mb-10 lg:mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3 mx-auto"
-              style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.15)' }}>
-              <span className="text-[11px] font-bold tracking-widest uppercase text-primary">Pricing</span>
-            </div>
-            <h2 className="font-display font-bold text-foreground tracking-tight leading-tight"
+            <span className="text-[11px] font-bold tracking-widest uppercase text-primary">03 · Pricing</span>
+            <h2 className="mt-4 font-display font-bold tracking-tight leading-tight text-foreground"
               style={{ fontSize: 'clamp(32px, 4vw, 44px)' }}>
               Transparent plans for<br />every stage of growth.
             </h2>
@@ -412,13 +243,8 @@ const LandingNew: React.FC = () => {
           </div>
 
           <div className="text-center max-w-2xl mx-auto">
-            <Card className="bg-white border-primary/10 shadow-elevation-1"
-              style={{ background: 'white', borderColor: 'rgba(124,58,237,0.1)', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(124,58,237,0.08), inset 0 1px 0 rgba(255,255,255,0.9)' }}>
-              <CardContent className="p-10 lg:p-14">
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6"
-                  style={{ background: 'rgba(124,58,237,0.1)', boxShadow: '0 4px 14px rgba(124,58,237,0.2)' }}>
-                  <span className="text-2xl">💬</span>
-                </div>
+            <Card className="rounded-lg border-border p-10 lg:p-14" style={{ background: 'var(--card)' }}>
+              <CardContent className="p-0">
                 <h3 className="font-display font-bold text-foreground text-2xl lg:text-3xl mb-4">
                   Contact us for pricing
                 </h3>
@@ -428,7 +254,7 @@ const LandingNew: React.FC = () => {
                 <Button
                   onClick={() => navigate('/contact')}
                   size="lg"
-                  className="w-full sm:w-auto py-3.5 px-8 rounded-xl text-sm font-bold transition-all hover:opacity-90 active:scale-[0.98]"
+                  className="w-full sm:w-auto py-3.5 px-8 rounded-lg text-sm font-bold"
                 >
                   Get in touch
                 </Button>
@@ -439,13 +265,13 @@ const LandingNew: React.FC = () => {
       </section>
 
       {/* ── FOOTER ── */}
-      <footer style={{ borderTop: '1px solid rgba(124,58,237,0.08)', background: 'var(--background)' }}>
+      <footer className="border-t border-border bg-background">
         <div className="max-w-6xl mx-auto px-6 py-10 lg:py-16">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-8 lg:mb-12">
             <div className="col-span-2 md:col-span-1">
               <div className="flex items-center gap-2.5 mb-5">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center text-primary-foreground font-display font-bold text-lg"
-                  style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>M</div>
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center text-primary-foreground font-display font-bold text-lg"
+                  style={{ background: 'var(--primary)' }}>M</div>
                 <span className="font-display font-bold text-foreground text-xl">Meetiva AI</span>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-[200px]">
@@ -466,7 +292,7 @@ const LandingNew: React.FC = () => {
                       key={l}
                       variant="ghost"
                       size="sm"
-                      className="w-full justify-start px-0 h-auto text-sm"
+                      className="w-full justify-start px-0 h-auto text-sm text-muted-foreground hover:text-foreground"
                       onClick={() => {
                         if (col.heading === 'Product' && l === 'Changelog') {
                           navigate('/changelog');
@@ -491,12 +317,11 @@ const LandingNew: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8"
-            style={{ borderTop: '1px solid rgba(124,58,237,0.08)' }}>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-border">
             <div className="text-xs text-muted-foreground">© 2026 Meetiva, Inc. All rights reserved.</div>
             <div className="flex items-center gap-5">
               {['Twitter', 'LinkedIn'].map(s => (
-                <Button key={s} variant="ghost" size="sm" className="h-auto px-0 text-xs font-medium"
+                <Button key={s} variant="ghost" size="sm" className="h-auto px-0 text-xs font-medium text-muted-foreground hover:text-foreground"
                   onClick={() => navigate(`/${s.toLowerCase()}`)}>
                   {s}
                 </Button>

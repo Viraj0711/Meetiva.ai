@@ -10,18 +10,11 @@ import { apiClient } from '@/services/api.client';
 const GRAD = '#5B3FD6';
 const GRAD2 = '#8B5CF6';
 
-const DOT_GRID: React.CSSProperties = {
-  backgroundImage: 'radial-gradient(circle, rgba(91,63,214,0.08) 1.5px, transparent 1.5px)',
-  backgroundSize: '26px 26px',
-};
-
 type Step = 'type' | 'individual' | 'organization' | 'pending';
 
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const registerMutation = useRegister();
-  // Invitation emails link here with the invited address — land directly on
-  // the personal-registration form with the email prefilled.
   const [searchParams] = useSearchParams();
   const inviteEmail = searchParams.get('email');
   const [step, setStep] = useState<Step>(inviteEmail ? 'individual' : 'type');
@@ -73,23 +66,20 @@ const RegisterPage: React.FC = () => {
 
   if (step === 'pending') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-        style={{ background: '#FCFBFF' }}>
-        <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-        <div className="relative w-full max-w-[440px] bg-white rounded-[24px] px-8 py-10 text-center"
-          style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10)' }}>
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
-            <Check className="w-8 h-8 text-white" />
+      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12 bg-background">
+        <div className="relative w-full max-w-[440px] bg-card rounded-lg border border-border p-6 text-center">
+          <div className="w-12 h-12 rounded-lg mx-auto mb-4 flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
+            <Check className="w-6 h-6 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-[#1D1B22] mb-3">Request Submitted</h1>
-          <p className="text-sm text-[#64607A] mb-2">
+          <h1 className="text-2xl font-bold text-foreground mb-3">Request Submitted</h1>
+          <p className="text-sm text-muted-foreground mb-2">
             Thank you for your interest in Meetiva Enterprise, <strong>{orgName}</strong>.
           </p>
-          <p className="text-sm text-[#64607A] mb-6">
+          <p className="text-sm text-muted-foreground mb-6">
             Our team will review your request and contact you at <strong>{orgEmail}</strong> with your Admin credentials.
           </p>
           <button onClick={() => navigate('/login')}
-            className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90"
+            className="w-full py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
             style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
             Back to Login
           </button>
@@ -99,65 +89,54 @@ const RegisterPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-      style={{ background: '#FCFBFF' }}>
-      <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-      <div className="absolute -top-32 right-1/4 w-[600px] h-[600px] rounded-full pointer-events-none"
-        style={{ background: `radial-gradient(circle, ${GRAD2}0C 0%, transparent 60%)`, filter: 'blur(60px)' }} />
-      <div className="absolute -bottom-32 left-1/4 w-[500px] h-[500px] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(244,114,182,0.07) 0%, transparent 60%)', filter: 'blur(60px)' }} />
-
+    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12 bg-background">
       <div className="relative w-full max-w-[440px] mb-8">
         <button onClick={() => navigate('/')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold mb-5 transition-colors"
-          style={{ color: '#64607A' }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = GRAD; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64607A'; }}>
+          style={{ color: 'var(--muted-foreground)' }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--primary)'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)'; }}>
           <ChevronRight size={13} className="rotate-180" /> Back to home
         </button>
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-lg" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
-          <span className="font-bold text-[#1D1B22] text-xl tracking-tight">Meetiva</span>
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-lg" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
+          <span className="font-bold text-foreground text-xl tracking-tight">Meetiva</span>
         </div>
       </div>
 
-      <div className="relative w-full max-w-[440px] bg-white rounded-[24px] px-8 py-8"
-        style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10), inset 0 1px 0 rgba(255,255,255,1)' }}>
-
+      <div className="relative w-full max-w-[440px] bg-card rounded-lg border border-border p-6">
         {step === 'type' && (
           <>
-            <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight mb-1">Create your account</h1>
-            <p className="text-sm text-[#64607A] mb-7">Join thousands of teams that never miss a moment.</p>
+            <h1 className="text-[26px] font-bold text-foreground tracking-tight mb-1">Create your account</h1>
+            <p className="text-sm text-muted-foreground mb-7">Join thousands of teams that never miss a moment.</p>
 
             <div className="space-y-3">
               <button onClick={() => setStep('individual')}
-                className="w-full flex items-center gap-4 p-5 rounded-2xl border text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{ borderColor: 'rgba(91,63,214,0.14)' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = GRAD; (e.currentTarget as HTMLElement).style.background = '#F5F3FF'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(91,63,214,0.14)'; (e.currentTarget as HTMLElement).style.background = 'white'; }}>
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GRAD}15, ${GRAD2}15)` }}>
-                  <User size={22} style={{ color: GRAD }} />
+                className="w-full flex items-center gap-4 p-4 rounded-lg border border-border text-left transition-all hover:border-primary/50 hover:bg-muted"
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--primary)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; }}>
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--muted)' }}>
+                  <User size={18} style={{ color: 'var(--muted-foreground)' }} />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-bold text-[#1D1B22]">Individual</p>
-                  <p className="text-xs text-[#64607A] mt-0.5">Personal workspace for you and your team</p>
+                  <p className="text-sm font-bold text-foreground">Individual</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Personal workspace for you and your team</p>
                 </div>
-                <ArrowRight size={16} className="text-[#94A3B8]" />
+                <ArrowRight size={16} className="text-muted-foreground" />
               </button>
 
               <button onClick={() => setStep('organization')}
-                className="w-full flex items-center gap-4 p-5 rounded-2xl border text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                style={{ borderColor: 'rgba(91,63,214,0.14)' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = GRAD; (e.currentTarget as HTMLElement).style.background = '#F5F3FF'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(91,63,214,0.14)'; (e.currentTarget as HTMLElement).style.background = 'white'; }}>
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GRAD}15, ${GRAD2}15)` }}>
-                  <Building2 size={22} style={{ color: GRAD }} />
+                className="w-full flex items-center gap-4 p-4 rounded-lg border border-border text-left transition-all hover:border-primary/50 hover:bg-muted"
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--primary)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; }}>
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--muted)' }}>
+                  <Building2 size={18} style={{ color: 'var(--muted-foreground)' }} />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-bold text-[#1D1B22]">Organization</p>
-                  <p className="text-xs text-[#64607A] mt-0.5">Enterprise plan with role-based access control</p>
+                  <p className="text-sm font-bold text-foreground">Organization</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Enterprise plan with role-based access control</p>
                 </div>
-                <ArrowRight size={16} className="text-[#94A3B8]" />
+                <ArrowRight size={16} className="text-muted-foreground" />
               </button>
             </div>
           </>
@@ -166,12 +145,12 @@ const RegisterPage: React.FC = () => {
         {step === 'individual' && (
           <>
             <div className="flex items-center gap-2 mb-5">
-              <button onClick={() => setStep('type')} className="p-1 rounded-lg hover:bg-[#F5F3FF] transition-colors">
-                <ArrowLeft size={16} style={{ color: GRAD }} />
+              <button onClick={() => setStep('type')} className="p-1 rounded-lg hover:bg-muted transition-colors">
+                <ArrowLeft size={16} style={{ color: 'var(--primary)' }} />
               </button>
-              <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight">Create your account</h1>
+              <h1 className="text-[26px] font-bold text-foreground tracking-tight">Create your account</h1>
             </div>
-            <p className="text-sm text-[#64607A] mb-7">Join thousands of teams that never miss a moment.</p>
+            <p className="text-sm text-muted-foreground mb-7">Join thousands of teams that never miss a moment.</p>
 
             <form onSubmit={(e) => { e.preventDefault(); handleIndividualSubmit(); }} className="space-y-4">
               <Input id="reg-name" label="Full name" placeholder="Jane Smith" value={name} onChange={(e) => setName(e.target.value)} />
@@ -184,24 +163,23 @@ const RegisterPage: React.FC = () => {
               </div>
 
               <button type="submit" disabled={registerMutation.isPending}
-                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: `0 8px 28px rgba(91,63,214,0.38)` }}>
+                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
                 {registerMutation.isPending ? 'Creating...' : 'Create free workspace'} <ArrowRight size={15} />
               </button>
 
-            
               <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-[#E4E0F5]" />
-                <span className="text-[11px] text-[#64607A]">or</span>
-                <div className="flex-1 h-px bg-[#E4E0F5]" />
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-[11px] text-muted-foreground">or</span>
+                <div className="flex-1 h-px bg-border" />
               </div>
 
               <button
                 onClick={authService.googleLoginRedirect}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all bg-white text-[#1D1B22]"
-                style={{ borderColor: 'rgba(91,63,214,0.14)' }}
-                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'rgba(91,63,214,0.28)'; el.style.background = '#EDE9FF'; }}
-                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'rgba(91,63,214,0.14)'; el.style.background = 'white'; }}>
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold border border-border bg-card transition-all"
+                style={{ borderColor: 'var(--border)' }}
+                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--primary)'; el.style.background = 'var(--muted)'; }}
+                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border)'; el.style.background = 'var(--card)'; }}>
                 <span className="rounded-full flex items-center justify-center text-[8px] font-black text-white flex-shrink-0" style={{ background: '#4285F4', width: 18, height: 18 }}>G</span>
                 Google
               </button>
@@ -212,12 +190,12 @@ const RegisterPage: React.FC = () => {
         {step === 'organization' && (
           <>
             <div className="flex items-center gap-2 mb-5">
-              <button onClick={() => setStep('type')} className="p-1 rounded-lg hover:bg-[#F5F3FF] transition-colors">
-                <ArrowLeft size={16} style={{ color: GRAD }} />
+              <button onClick={() => setStep('type')} className="p-1 rounded-lg hover:bg-muted transition-colors">
+                <ArrowLeft size={16} style={{ color: 'var(--primary)' }} />
               </button>
-              <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight">Enterprise Request</h1>
+              <h1 className="text-[26px] font-bold text-foreground tracking-tight">Enterprise Request</h1>
             </div>
-            <p className="text-sm text-[#64607A] mb-7">Tell us about your organization. We'll set up your Enterprise workspace.</p>
+            <p className="text-sm text-muted-foreground mb-7">Tell us about your organization. We'll set up your Enterprise workspace.</p>
 
             <form onSubmit={(e) => { e.preventDefault(); handleOrganizationSubmit(); }} className="space-y-4">
               <Input id="org-name" label="Organization Name" placeholder="Acme Corp" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
@@ -225,21 +203,21 @@ const RegisterPage: React.FC = () => {
               <Input id="org-email" label="Contact Email" type="email" placeholder="admin@acme.com" value={orgEmail} onChange={(e) => setOrgEmail(e.target.value)} />
 
               <button type="submit"
-                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98]"
-                style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})`, boxShadow: `0 8px 28px rgba(91,63,214,0.38)` }}>
+                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 hover:scale-[1.01] active:scale-[0.98]"
+                style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
                 Submit Request <ArrowRight size={15} />
               </button>
 
-              <p className="text-center text-xs text-[#94A3B8]">
+              <p className="text-center text-xs text-muted-foreground">
                 Our team will review your request and contact you with Admin credentials.
               </p>
             </form>
           </>
         )}
 
-        <p className="mt-7 text-center text-sm text-[#64607A]">
+        <p className="mt-7 text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <button onClick={() => navigate('/login')} className="font-bold hover:underline" style={{ color: GRAD }}>
+          <button onClick={() => navigate('/login')} className="font-bold hover:underline" style={{ color: 'var(--primary)' }}>
             Sign in
           </button>
         </p>

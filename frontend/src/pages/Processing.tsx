@@ -80,7 +80,7 @@ const Processing: React.FC = () => {
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="mx-auto max-w-3xl text-center">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300 shadow-sm backdrop-blur">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-muted/30 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-accent-foreground shadow-sm backdrop-blur">
           <Sparkles className="h-3.5 w-3.5" />
           Live processing
         </div>
@@ -94,19 +94,19 @@ const Processing: React.FC = () => {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.95fr)]">
         {/* Progress Card */}
-        <Card className="overflow-hidden border-white/10 bg-white/[0.03] shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl">
-          <div className="relative overflow-hidden border-b border-white/10 bg-gradient-to-r from-purple-950/50 via-violet-900/30 to-indigo-950/30 p-5 sm:p-6">
-            <div className="absolute -left-12 top-0 h-28 w-28 rounded-full bg-purple-500/20 blur-3xl" />
-            <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-cyan-500/15 blur-3xl" />
+        <Card className="overflow-hidden border border-border bg-card backdrop-blur-sm">
+          <div className="relative overflow-hidden border-b border-border p-5 sm:p-6">
+            <div className="absolute -left-12 top-0 h-28 w-28 rounded-full bg-primary/20 blur-[12px]" />
+            <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-accent/20 blur-[12px]" />
 
             <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-xl">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-200">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-muted/30 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-accent-foreground">
                   <Activity className="h-3.5 w-3.5" />
                   {activeStep ? activeStep.name : 'Finalizing'}
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-sm">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border bg-muted/30 shadow-sm">
                     <LoadingSpinner size="lg" />
                   </div>
                   <div>
@@ -123,23 +123,23 @@ const Processing: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-3 gap-3 md:min-w-[280px]">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 shadow-sm backdrop-blur">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                <div className="rounded-2xl border border-border bg-white/[0.05] p-3 shadow-sm backdrop-blur">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Progress
                   </div>
                   <div className="mt-2 text-2xl font-semibold text-white">{completionPercent}%</div>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 shadow-sm backdrop-blur">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                <div className="rounded-2xl border border-border bg-white/[0.05] p-3 shadow-sm backdrop-blur">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Stages
                   </div>
                   <div className="mt-2 text-2xl font-semibold text-white">{completedCount}/6</div>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 shadow-sm backdrop-blur">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                <div className="rounded-2xl border border-border bg-white/[0.05] p-3 shadow-sm backdrop-blur">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     State
                   </div>
-                  <div className="mt-2 text-sm font-semibold text-cyan-300">
+                  <div className="mt-2 text-sm font-semibold text-accent-foreground">
                     {currentStep < steps.length ? 'Working' : 'Ready'}
                   </div>
                 </div>
@@ -151,7 +151,7 @@ const Processing: React.FC = () => {
             <div className="mb-6 space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium text-white">Progress</span>
-                <span className="font-semibold text-cyan-300">{completionPercent}%</span>
+                <span className="font-semibold text-accent-foreground">{completionPercent}%</span>
               </div>
               <Progress value={progress} indicatorClassName="bg-gradient-to-r from-primary via-purple-500 to-cyan-400" />
             </div>
@@ -166,10 +166,10 @@ const Processing: React.FC = () => {
                     key={step.id}
                     className={`rounded-2xl border p-4 transition-all ${
                       isActive
-                        ? 'border-white/20 bg-white/[0.08] shadow-sm'
+                        ? 'border-border bg-muted/30 shadow-sm'
                         : isComplete
-                        ? 'border-white/10 bg-white/[0.05]'
-                        : 'border-white/[0.05] bg-white/[0.02]'
+                        ? 'border-border bg-white/[0.05]'
+                        : 'border-white/[0.05] bg-muted/10'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -178,8 +178,8 @@ const Processing: React.FC = () => {
                           isComplete
                             ? 'bg-primary text-white'
                             : isActive
-                            ? 'bg-white/[0.08] text-cyan-200'
-                            : 'bg-white/[0.03] text-white/40'
+                            ? 'bg-muted/30 text-accent-foreground'
+                            : 'bg-muted/30 text-muted-foreground'
                         }`}
                       >
                         {isComplete ? (
@@ -197,10 +197,10 @@ const Processing: React.FC = () => {
                           <span
                             className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${
                               isComplete
-                                ? 'bg-white/[0.08] text-cyan-200'
+                                ? 'bg-muted/30 text-accent-foreground'
                                 : isActive
                                 ? 'bg-primary text-white'
-                                : 'bg-white/[0.03] text-white/40'
+                                : 'bg-muted/30 text-muted-foreground'
                             }`}
                           >
                             {isComplete ? 'Complete' : isActive ? 'Working now' : 'Queued'}
@@ -223,20 +223,20 @@ const Processing: React.FC = () => {
         </Card>
 
         {/* Status Card */}
-        <Card className="overflow-hidden border-white/10 bg-white/[0.03] shadow-[0_18px_52px_rgba(0,0,0,0.4)] backdrop-blur-xl">
-          <div className="border-b border-white/10 bg-gradient-to-br from-violet-950 via-purple-900 to-indigo-900 p-5 text-white">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/90">
+        <Card className="overflow-hidden border border-border bg-card backdrop-blur-sm">
+          <div className="border-b border-border p-5 text-foreground">
+            <div className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground">
               <Wand2 className="h-3.5 w-3.5" />
               Processing pipeline
             </div>
             <div className="mt-4 flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-xl font-semibold tracking-tight">{activeStep ? activeStep.name : 'Finalizing'}</h3>
-                <p className="mt-2 max-w-sm text-sm text-white/75">
+                <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                   The system is moving through the transcript, turning raw conversation into a structured meeting summary.
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 text-right backdrop-blur">
+              <div className="rounded-2xl border border-white/15 bg-muted/30 px-4 py-3 text-right backdrop-blur">
                 <div className="text-2xl font-semibold">{completionPercent}%</div>
                 <div className="text-xs uppercase tracking-[0.18em] text-white/70">
                   {currentStep < steps.length ? `${steps.length - currentStep} steps left` : 'Ready'}
@@ -247,26 +247,26 @@ const Processing: React.FC = () => {
 
           <div className="space-y-4 p-5">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="rounded-2xl border border-border bg-muted/30 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-cyan-300">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/30 text-accent-foreground">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">
+                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                       Input
                     </div>
                     <div className="mt-1 font-semibold text-white">Transcript locked</div>
                   </div>
                 </div>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="rounded-2xl border border-border bg-muted/30 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-cyan-300">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/30 text-accent-foreground">
                     <Clock3 className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">
+                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                       Status
                     </div>
                     <div className="mt-1 font-semibold text-white">
@@ -275,13 +275,13 @@ const Processing: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="rounded-2xl border border-border bg-muted/30 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-cyan-300">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/30 text-accent-foreground">
                     <ArrowRight className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">
+                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                       Next
                     </div>
                     <div className="mt-1 font-semibold text-white">Summary delivery</div>
@@ -290,23 +290,23 @@ const Processing: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-5 shadow-sm">
+            <div className="rounded-3xl border border-border bg-muted/10 p-5 shadow-sm">
               <h4 className="font-semibold text-white">What&apos;s happening?</h4>
               <div className="mt-4 space-y-4 text-sm text-muted-foreground">
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-cyan-300">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted/30 text-accent-foreground">
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
                   <p className="text-white/60">Whisper is converting the meeting audio into a clean transcript with speaker timing preserved.</p>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-cyan-300">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted/30 text-accent-foreground">
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
                   <p className="text-white/60">Speaker turns, decisions, and follow-ups are being grouped into structured notes.</p>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-cyan-300">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted/30 text-accent-foreground">
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
                   <p className="text-white/60">Tasks are being ranked so the most important ones are surfaced first.</p>

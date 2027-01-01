@@ -31,8 +31,6 @@ const Profile: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // ── Change Password state ──────────────────────────────────────────────
-  // ── Password setup/change ───────────────────────────────────────────
   const needsPasswordSetup = user?.hasPassword === false;
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -74,32 +72,25 @@ const Profile: React.FC = () => {
 
   const handleChangePassword = async () => {
     setPasswordError(null);
-
-    // Validate fields based on mode
     if (needsPasswordSetup) {
-      // Set Password mode: only newPassword + confirmPassword required
       if (!newPassword || !confirmPassword) {
         setPasswordError('Both password fields are required.');
         return;
       }
     } else {
-      // Change Password mode: all 3 fields required
       if (!currentPassword || !newPassword || !confirmPassword) {
         setPasswordError('All fields are required.');
         return;
       }
     }
-
     if (newPassword.length < 8) {
       setPasswordError('New password must be at least 8 characters.');
       return;
     }
-
     if (newPassword !== confirmPassword) {
       setPasswordError('New passwords do not match.');
       return;
     }
-
     try {
       await changePasswordMutation.mutateAsync(
         needsPasswordSetup
@@ -110,7 +101,6 @@ const Profile: React.FC = () => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      // Log out after successful password change
       setTimeout(() => {
         logoutMutation.mutate();
       }, 1500);
@@ -139,17 +129,17 @@ const Profile: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: '#FCFBFF' }}>
+    <div className="min-h-screen bg-background">
       {/* Top bar */}
-      <div className="border-b border-[#E4E0F5] bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+      <div className="border-b border-border bg-card/80 sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-4">
           <button
             onClick={() => navigate('/dashboard')}
-            className="p-2 rounded-xl hover:bg-[rgba(91,63,214,0.06)] transition-colors"
+            className="p-2 rounded-lg hover:bg-muted transition-colors"
           >
-            <ArrowLeft className="w-5 h-5 text-[#64607A]" />
+            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
           </button>
-          <h1 className="text-xl font-bold text-[#1D1B22]">Profile</h1>
+          <h1 className="text-xl font-bold text-foreground">Profile</h1>
         </div>
       </div>
 
@@ -159,19 +149,19 @@ const Profile: React.FC = () => {
           <div className="flex items-center gap-6">
             <div className="relative">
               <div
-                className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-lg"
+                className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-3xl font-bold"
                 style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
               >
                 {user?.name?.charAt(0).toUpperCase() || 'U'}
               </div>
-              <button className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white border border-[#E4E0F5] shadow-sm flex items-center justify-center hover:bg-[#F8F7FF] transition-colors">
-                <Camera className="w-4 h-4 text-[#64607A]" />
+              <button className="absolute -bottom-1 -right-1 w-8 h-8 rounded-lg bg-card border border-border flex items-center justify-center hover:bg-muted transition-colors">
+                <Camera className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
             <div>
-              <h2 className="text-xl font-bold text-[#1D1B22]">{user?.name || 'User'}</h2>
-              <p className="text-sm text-[#64607A]">{user?.email || ''}</p>
-              <p className="text-xs text-[#64607A] mt-1 capitalize">{user?.subscriptionTier || 'Free'} Plan</p>
+              <h2 className="text-xl font-bold text-foreground">{user?.name || 'User'}</h2>
+              <p className="text-sm text-muted-foreground">{user?.email || ''}</p>
+              <p className="text-xs text-muted-foreground mt-1 capitalize">{user?.subscriptionTier || 'Free'} Plan</p>
             </div>
           </div>
         </Card>
@@ -179,15 +169,15 @@ const Profile: React.FC = () => {
         {/* Personal information */}
         <Card className="p-6 mb-6">
           <div className="flex items-center gap-2 mb-6">
-            <User className="w-5 h-5" style={{ color: GRAD }} />
-            <h2 className="text-lg font-bold text-[#1D1B22]">Personal Information</h2>
+            <User className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-bold text-foreground">Personal Information</h2>
           </div>
 
           {profileMessage && (
-            <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${
+            <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${
               profileMessage.includes('successfully')
-                ? 'border border-green-200 bg-green-50 text-green-700'
-                : 'border border-red-200 bg-red-50 text-red-600'
+                ? 'border border-success/20 bg-success/10 text-success-foreground'
+                : 'border border-destructive/20 bg-destructive/10 text-destructive'
             }`}>
               {profileMessage}
             </div>
@@ -195,8 +185,8 @@ const Profile: React.FC = () => {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div>
-              <label htmlFor="profile-name" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                <User className="w-3.5 h-3.5 text-[#64607A]" />
+              <label htmlFor="profile-name" className="flex items-center gap-2 text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
+                <User className="w-3.5 h-3.5 text-muted-foreground" />
                 Full Name
               </label>
               <Input
@@ -209,8 +199,8 @@ const Profile: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="profile-email" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                <Mail className="w-3.5 h-3.5 text-[#64607A]" />
+              <label htmlFor="profile-email" className="flex items-center gap-2 text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
+                <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                 Email Address
               </label>
               <Input
@@ -223,8 +213,8 @@ const Profile: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="profile-company" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                <Building className="w-3.5 h-3.5 text-[#64607A]" />
+              <label htmlFor="profile-company" className="flex items-center gap-2 text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
+                <Building className="w-3.5 h-3.5 text-muted-foreground" />
                 Company
               </label>
               <Input
@@ -232,12 +222,12 @@ const Profile: React.FC = () => {
                 id="profile-company"
                 placeholder="Acme Inc."
               />
-              <p className="mt-1.5 text-xs text-[#64607A]">Company info persistence coming soon</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">Company info persistence coming soon</p>
             </div>
 
             <div>
-              <label htmlFor="profile-job" className="flex items-center gap-2 text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                <Briefcase className="w-3.5 h-3.5 text-[#64607A]" />
+              <label htmlFor="profile-job" className="flex items-center gap-2 text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
+                <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />
                 Job Title
               </label>
               <Input
@@ -245,10 +235,10 @@ const Profile: React.FC = () => {
                 id="profile-job"
                 placeholder="Product Manager"
               />
-              <p className="mt-1.5 text-xs text-[#64607A]">Job title persistence coming soon</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">Job title persistence coming soon</p>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E4E0F5]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <Button type="button" variant="outline" onClick={() => navigate('/dashboard')}>
                 Cancel
               </Button>
@@ -260,28 +250,28 @@ const Profile: React.FC = () => {
           </form>
         </Card>
 
-        {/* Password Section — shows Set or Change based on account state */}
+        {/* Password Section */}
         <Card className="p-6 mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <Lock className="w-5 h-5" style={{ color: GRAD }} />
-            <h2 className="text-lg font-bold text-[#1D1B22]">
+            <Lock className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-bold text-foreground">
               {needsPasswordSetup ? 'Set Password' : 'Change Password'}
             </h2>
           </div>
-          <p className="text-sm text-[#64607A] mb-5">
+          <p className="text-sm text-muted-foreground mb-5">
             {needsPasswordSetup
               ? 'Your account was created with Google and has no password yet. Set one so you can also log in with email and password.'
               : 'Update your password to keep your account secure.'}
           </p>
           {needsPasswordSetup && (
-            <div className="mb-4 rounded-xl px-4 py-3 text-sm border border-blue-200 bg-blue-50 text-blue-700">
+            <div className="mb-4 rounded-lg px-4 py-3 text-sm border border-primary/20 bg-primary/5 text-primary">
               Please set a password before continuing to use the app.
             </div>
           )}
           <div className="space-y-4">
             {!needsPasswordSetup && (
               <div>
-                <label htmlFor="profile-current-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="profile-current-password" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
                   Current Password
                 </label>
                 <Input
@@ -297,7 +287,7 @@ const Profile: React.FC = () => {
               </div>
             )}
             <div>
-              <label htmlFor="profile-new-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-new-password" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
                 {needsPasswordSetup ? 'Password' : 'New Password'}
               </label>
               <Input
@@ -312,7 +302,7 @@ const Profile: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="profile-confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+              <label htmlFor="profile-confirm-password" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
                 {needsPasswordSetup ? 'Repeat Password' : 'Confirm New Password'}
               </label>
               <Input
@@ -328,7 +318,7 @@ const Profile: React.FC = () => {
             </div>
           </div>
           {passwordError && (
-            <p className="text-sm text-red-500 mt-3">{passwordError}</p>
+            <p className="text-sm text-destructive mt-3">{passwordError}</p>
           )}
           <div className="flex justify-end mt-6">
             <Button
@@ -344,25 +334,25 @@ const Profile: React.FC = () => {
         </Card>
 
         {/* Danger Zone */}
-        <Card className="p-6 border border-red-200">
+        <Card className="p-6 border border-destructive/20">
           <div className="flex items-center gap-2 mb-2">
-            <Trash2 className="w-5 h-5 text-red-500" />
-            <h2 className="text-lg font-bold text-[#1D1B22]">Danger Zone</h2>
+            <Trash2 className="w-5 h-5 text-destructive" />
+            <h2 className="text-lg font-bold text-foreground">Danger Zone</h2>
           </div>
-          <p className="text-sm text-[#64607A] mb-5">
+          <p className="text-sm text-muted-foreground mb-5">
             Permanently delete your account and all associated data — meetings,
             summaries, transcripts, tasks, notifications, team memberships and
             chat messages. This action cannot be undone.
           </p>
           {user?.accountType === 'corporate' ? (
-            <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <p className="text-sm text-warning-foreground bg-warning/10 border border-warning/20 rounded-lg px-4 py-3">
               Your account is managed by your organization. Please contact your
               organization admin to have your account removed.
             </p>
           ) : (
             <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
               <div className="w-full sm:max-w-xs">
-                <label htmlFor="profile-delete-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
+                <label htmlFor="profile-delete-password" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">
                   Enter your password to confirm
                 </label>
                 <Input
@@ -389,7 +379,7 @@ const Profile: React.FC = () => {
             </div>
           )}
           {deleteError && (
-            <p className="text-sm text-red-500 mt-2">{deleteError}</p>
+            <p className="text-sm text-destructive mt-2">{deleteError}</p>
           )}
         </Card>
       </div>

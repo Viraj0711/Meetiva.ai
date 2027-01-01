@@ -34,7 +34,7 @@ export const getTeamScopedFilter = async (
       return { userId: new Types.ObjectId(req.userId!) };
     }
 
-    const teamMembers = await TeamMember.find({ teamId: new Types.ObjectId(teamId) })
+    const teamMembers = await TeamMember.find({ teamId: new Types.ObjectId(teamId), status: 'ACCEPTED' })
       .select('userId')
       .lean();
 
@@ -56,6 +56,7 @@ export const getTeamScopedFilter = async (
 
   const teamMembers = await TeamMember.find({
     teamId: { $in: leadTeams.map((team) => new Types.ObjectId(team.teamId)) },
+    status: 'ACCEPTED',
   })
     .select('userId')
     .lean();

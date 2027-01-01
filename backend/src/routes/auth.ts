@@ -308,38 +308,9 @@ router.post('/register',
 
     const user = await User.create({ email, name, hashedPassword, passwordSalt: salt });
 
-    // If this email was invited to team(s), join them automatically — the
-    // membership starts PENDING and still needs lead approval. Non-blocking:
-    // a failed link leaves the invitation PENDING for a later accept.
-    try {
-      const invitations = await TeamInvitation.find({
-        ...emailQueryFilter(rawEmail),
-        status: 'PENDING',
-        expiresAt: { $gt: new Date() },
-      }).lean();
-
-      for (const invitation of invitations) {
-        const existingMembership = await TeamMember.findOne({
-          userId: user._id,
-          teamId: invitation.teamId,
-        }).lean();
-        if (!existingMembership) {
-          await TeamMember.create({
-            userId: user._id,
-            teamId: invitation.teamId,
-            role: invitation.role,
-            status: 'PENDING',
-            invitedBy: invitation.invitedBy,
-            invitedAt: invitation.createdAt,
-          });
-        }
-        await TeamInvitation.updateOne({ _id: invitation._id }, { $set: { status: 'ACCEPTED' } });
-      }
-    } catch (err: any) {
-      console.error('[register] Failed to link team invitation for %s: %s', email, err.message);
-    }
-
-    // Generate and send verification OTP
+    // Invite acceptance is explicit (via /invitations/:invitationId/accept or
+    // /invites/:token/register) and happens after email verification, so we do
+    // not auto-join teams here — that would claim invitations before OTP.
     // Email failure is non-blocking — user can still register and resend later.
     const otp = generateOtp();
     await setOtp(email, otp);
@@ -517,7 +488,7 @@ router.post('/refresh', authLimiter, asyncHandler(async (req: Request, res: Resp
   }
 
   const user = await User.findById(userId)
-    .select('email name isActive isVerified hashedPassword forcePasswordChange createdAt updatedAt')
+    .select('email name isActive isVerified hashedPassword accountType orgRole organizationId forcePasswordChange hasEnterpriseProfile activeProfile subscriptionTier createdAt updatedAt')
     .lean();
   if (!user) {
     return res.status(401).json({ message: 'User not found' });
@@ -536,6 +507,9 @@ router.post('/refresh', authLimiter, asyncHandler(async (req: Request, res: Resp
 
   const accessToken = await createAccessToken(userId, user.email);
 
+  // Use activeProfile as the effective accountType (matches /auth/me).
+  const effectiveAccountType = user.activeProfile ?? user.accountType ?? 'self';
+
   return res.json({
     token: accessToken,
     user: {
@@ -543,8 +517,14 @@ router.post('/refresh', authLimiter, asyncHandler(async (req: Request, res: Resp
       email: user.email,
       name: user.name,
       isVerified: user.isVerified,
+      accountType: effectiveAccountType,
+      orgRole: user.orgRole ?? null,
+      organizationId: user.organizationId?.toString() ?? null,
       forcePasswordChange: user.forcePasswordChange ?? false,
       hasPassword: Boolean(user.hashedPassword),
+      hasEnterpriseProfile: user.hasEnterpriseProfile ?? false,
+      activeProfile: user.activeProfile ?? 'self',
+      subscriptionTier: effectiveAccountType === 'corporate' ? 'ENTERPRISE' : (user.subscriptionTier ?? 'FREE'),
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString(),
     },
@@ -657,7 +637,11 @@ router.post('/password-reset/confirm',
     }
 
     const { salt, hashedPassword } = await hashPassword(password);
-    await User.findByIdAndUpdate(userId, { hashedPassword, passwordSalt: salt });
+    await User.findByIdAndUpdate(userId, {
+      hashedPassword,
+      passwordSalt: salt,
+      forcePasswordChange: false,
+    });
 
     await deleteResetToken(token);
 
@@ -792,7 +776,11 @@ router.post('/change-password',
     }
 
     const { salt, hashedPassword } = await hashPassword(newPassword);
-    await User.findByIdAndUpdate(userId, { hashedPassword, passwordSalt: salt });
+    await User.findByIdAndUpdate(userId, {
+      hashedPassword,
+      passwordSalt: salt,
+      forcePasswordChange: false,
+    });
 
     // Invalidate all existing refresh tokens (password changed — force re-login)
     await RefreshToken.deleteMany({ userId: userId as any });

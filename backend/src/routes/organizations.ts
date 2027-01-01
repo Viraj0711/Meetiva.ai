@@ -294,6 +294,9 @@ router.post(
         accountType: 'corporate',
         orgRole: role,
         organizationId: new Types.ObjectId(orgId),
+        activeProfile: 'corporate',
+        hasEnterpriseProfile: true,
+        subscriptionTier: 'ENTERPRISE',
         createdByUserId: new Types.ObjectId(req.userId!),
         forcePasswordChange: true,
         isActive: true,
@@ -567,6 +570,9 @@ router.post(
         accountType: 'corporate',
         orgRole: 'admin',
         organizationId: new Types.ObjectId(orgId),
+        activeProfile: 'corporate',
+        hasEnterpriseProfile: true,
+        subscriptionTier: 'ENTERPRISE',
         createdByUserId: new Types.ObjectId(req.userId!),
         forcePasswordChange: true,
         isActive: true,
@@ -655,6 +661,12 @@ router.post(
     const tempPassword = generateTempPassword();
     const { salt, hashedPassword } = await hashPassword(tempPassword);
 
+    // Claim a seat (like the other provision paths) before creating the user.
+    if (org.seatsUsed >= org.seatLimit) {
+      return res.status(403).json({ message: `Organization has reached its ${org.seatLimit} seat limit.`, code: 'SEAT_LIMIT_REACHED' });
+    }
+    await Organization.findByIdAndUpdate(org._id, { $inc: { seatsUsed: 1 } });
+
     const adminUser = await User.create({
       email,
       name,
@@ -663,6 +675,9 @@ router.post(
       accountType: 'corporate',
       orgRole: 'admin',
       organizationId: org._id,
+      activeProfile: 'corporate',
+      hasEnterpriseProfile: true,
+      subscriptionTier: 'ENTERPRISE',
       createdByUserId: new Types.ObjectId(req.userId!),
       forcePasswordChange: true,
       isActive: true,
@@ -679,6 +694,7 @@ router.post(
     await User.findByIdAndUpdate(adminUser._id, {
       hasEnterpriseProfile: true,
       activeProfile: 'corporate',
+      subscriptionTier: 'ENTERPRISE',
     });
 
     log.info('Admin provisioned for pending org', { orgId: String(org._id), adminUserId: String(adminUser._id) });
@@ -858,7 +874,7 @@ router.patch(
   apiLimiter,
   authenticate,
   requireOrgAccess((req) => req.params.id as string),
-  requireOrgRole('admin'),
+  requireSuperAdmin,
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { plan } = req.body as { plan?: string };
     if (typeof plan !== 'string' || !['monthly', 'yearly'].includes(plan)) {
@@ -868,7 +884,7 @@ router.patch(
     const org = await Organization.findByIdAndUpdate(
       req.params.id as string,
       {
-        subscriptionPlan: { $eq: plan },
+        subscriptionPlan: plan,
         subscriptionStatus: 'active',
         subscriptionExpiresAt: new Date(Date.now() + (plan === 'yearly' ? 365 : 30) * 24 * 60 * 60 * 1000),
       },

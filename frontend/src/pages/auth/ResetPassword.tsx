@@ -26,11 +26,6 @@ type ResetFormData = SchemaOutput<typeof resetFormSchema>;
 const GRAD = '#5B3FD6';
 const GRAD2 = '#8B5CF6';
 
-const DOT_GRID: React.CSSProperties = {
-  backgroundImage: 'radial-gradient(circle, rgba(91,63,214,0.08) 1.5px, transparent 1.5px)',
-  backgroundSize: '26px 26px',
-};
-
 const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -77,25 +72,21 @@ const ResetPassword: React.FC = () => {
 
   if (step === 'done') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-        style={{ background: '#FCFBFF' }}>
-        <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-        <div className="relative w-full max-w-[420px] bg-white rounded-[24px] px-8 py-10 text-center"
-          style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10)' }}>
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
-            <Check className="w-8 h-8 text-white" />
+      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12 bg-background">
+        <div className="relative w-full max-w-[420px] bg-card rounded-lg border border-border p-6 text-center">
+          <div className="w-12 h-12 rounded-lg mx-auto mb-4 flex items-center justify-center" style={{ background: 'var(--success-muted)' }}>
+            <Check className="w-6 h-6 text-success" />
           </div>
-          <h1 className="text-2xl font-bold text-[#1D1B22] mb-3">
+          <h1 className="text-2xl font-bold text-foreground mb-3">
             {token ? 'Password updated' : 'Check your inbox'}
           </h1>
-          <p className="text-sm text-[#64607A] mb-6">
+          <p className="text-sm text-muted-foreground mb-6">
             {token
               ? 'Your password has been updated successfully. You can now sign in with your new password.'
               : "If an account with that email exists, we've sent a password reset link. Please check your inbox and spam folder."}
           </p>
           <button onClick={() => navigate('/login')}
-            className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90"
+            className="w-full py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
             style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
             Back to sign in
           </button>
@@ -106,45 +97,36 @@ const ResetPassword: React.FC = () => {
 
   if (step === 'request') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-        style={{ background: '#FCFBFF' }}>
-        <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-        <div className="absolute -top-32 left-1/4 w-[600px] h-[600px] rounded-full pointer-events-none"
-          style={{ background: `radial-gradient(circle, ${GRAD}0C 0%, transparent 60%)`, filter: 'blur(60px)' }} />
-        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, rgba(244,114,182,0.07) 0%, transparent 60%)', filter: 'blur(60px)' }} />
-
+      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12 bg-background">
         <div className="relative w-full max-w-[420px] mb-8">
           <button onClick={() => navigate('/')}
             className="inline-flex items-center gap-1.5 text-xs font-semibold mb-5 transition-colors"
-            style={{ color: '#64607A' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = GRAD; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64607A'; }}>
+            style={{ color: 'var(--muted-foreground)' }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--primary)'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)'; }}>
             <ChevronRight size={13} className="rotate-180" /> Back to home
           </button>
           <div className="flex items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-lg"
-              style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
-            <span className="font-bold text-[#1D1B22] text-xl tracking-tight">Meetiva</span>
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-lg" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
+            <span className="font-bold text-foreground text-xl tracking-tight">Meetiva</span>
           </div>
         </div>
 
-        <div className="relative w-full max-w-[420px] bg-white rounded-[24px] px-8 py-8"
-          style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10), inset 0 1px 0 rgba(255,255,255,1)' }}>
-          <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight mb-1">Reset password</h1>
-          <p className="text-sm text-[#64607A] mb-7">Enter the email you used to sign up.</p>
+        <div className="relative w-full max-w-[420px] bg-card rounded-lg border border-border p-6">
+          <h1 className="text-[26px] font-bold text-foreground tracking-tight mb-1">Reset password</h1>
+          <p className="text-sm text-muted-foreground mb-7">Enter the email you used to sign up.</p>
 
           {serverError && (
-            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            <div className="mb-5 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
               {serverError}
             </div>
           )}
 
           <form onSubmit={requestForm.handleSubmit(handleRequestSubmit)} className="space-y-5">
             <div>
-              <label htmlFor="reset-email" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Email address</label>
+              <label htmlFor="reset-email" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">Email address</label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64607A]" />
+                <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="email"
                   id="reset-email"
@@ -158,16 +140,16 @@ const ResetPassword: React.FC = () => {
 
             <button type="submit"
               disabled={requestForm.formState.isSubmitting}
-              className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
               style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
               {requestForm.formState.isSubmitting ? 'Sending reset link' : 'Send reset link'}
               {!requestForm.formState.isSubmitting && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-[#E4E0F5] pt-5 text-center text-sm text-[#64607A]">
+          <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
             Remember your password?{' '}
-            <Link to="/login" className="font-semibold hover:underline" style={{ color: GRAD }}>Sign in</Link>
+            <Link to="/login" className="font-semibold hover:underline" style={{ color: 'var(--primary)' }}>Sign in</Link>
           </div>
         </div>
       </div>
@@ -175,36 +157,27 @@ const ResetPassword: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-      style={{ background: '#FCFBFF' }}>
-      <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-      <div className="absolute -top-32 right-1/4 w-[600px] h-[600px] rounded-full pointer-events-none"
-        style={{ background: `radial-gradient(circle, ${GRAD2}0C 0%, transparent 60%)`, filter: 'blur(60px)' }} />
-      <div className="absolute -bottom-32 left-1/4 w-[500px] h-[500px] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(244,114,182,0.07) 0%, transparent 60%)', filter: 'blur(60px)' }} />
-
+    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12 bg-background">
       <div className="relative w-full max-w-[420px] mb-8">
         <button onClick={() => navigate('/')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold mb-5 transition-colors"
-          style={{ color: '#64607A' }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = GRAD; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64607A'; }}>
+          style={{ color: 'var(--muted-foreground)' }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--primary)'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)'; }}>
           <ChevronRight size={13} className="rotate-180" /> Back to home
         </button>
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-lg"
-            style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
-          <span className="font-bold text-[#1D1B22] text-xl tracking-tight">Meetiva</span>
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-lg" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
+          <span className="font-bold text-foreground text-xl tracking-tight">Meetiva</span>
         </div>
       </div>
 
-      <div className="relative w-full max-w-[420px] bg-white rounded-[24px] px-8 py-8"
-        style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10), inset 0 1px 0 rgba(255,255,255,1)' }}>
-        <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight mb-1">Choose new password</h1>
-        <p className="text-sm text-[#64607A] mb-7">Must be at least 8 characters.</p>
+      <div className="relative w-full max-w-[420px] bg-card rounded-lg border border-border p-6">
+        <h1 className="text-[26px] font-bold text-foreground tracking-tight mb-1">Choose new password</h1>
+        <p className="text-sm text-muted-foreground mb-7">Must be at least 8 characters.</p>
 
         {serverError && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          <div className="mb-5 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {serverError}
           </div>
         )}
@@ -213,7 +186,7 @@ const ResetPassword: React.FC = () => {
           <input type="hidden" {...resetForm.register('token')} />
 
           <div>
-            <label htmlFor="new-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">New password</label>
+            <label htmlFor="new-password" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">New password</label>
             <PasswordInput
               icon={<Lock size={18} />}
               id="new-password"
@@ -225,7 +198,7 @@ const ResetPassword: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Confirm new password</label>
+            <label htmlFor="confirm-password" className="block text-[11px] font-bold text-foreground uppercase tracking-widest mb-2">Confirm new password</label>
             <PasswordInput
               icon={<Lock size={18} />}
               id="confirm-password"
@@ -238,16 +211,16 @@ const ResetPassword: React.FC = () => {
 
           <button type="submit"
             disabled={resetForm.formState.isSubmitting}
-            className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
             style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
             {resetForm.formState.isSubmitting ? 'Updating password' : 'Update password'}
             {!resetForm.formState.isSubmitting && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
 
-        <div className="mt-6 border-t border-[#E4E0F5] pt-5 text-center text-sm text-[#64607A]">
+        <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
           Changed your mind?{' '}
-          <Link to="/login" className="font-semibold hover:underline" style={{ color: GRAD }}>Sign in</Link>
+          <Link to="/login" className="font-semibold hover:underline" style={{ color: 'var(--primary)' }}>Sign in</Link>
         </div>
       </div>
     </div>

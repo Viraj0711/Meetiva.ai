@@ -151,24 +151,24 @@ const sections = [
 
 const PrivacyPage: React.FC = () => {
   return (
-    <div className="min-h-screen" style={{ background: '#FCFBFF' }}>
-      <div className="border-b border-[#E4E0F5] bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+    <div className="min-h-screen bg-background">
+      <div className="border-b border-border bg-card/80 sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold"
+              className="w-11 h-11 rounded-lg flex items-center justify-center text-white font-bold"
               style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
             >
               M
             </div>
             <div>
-              <p className="text-xs uppercase tracking-[0.28em] text-[#64607A]">Meetiva.ai</p>
-              <p className="text-sm font-medium text-[#1D1B22]">Privacy Policy</p>
+              <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">Meetiva.ai</p>
+              <p className="text-sm font-medium text-foreground">Privacy Policy</p>
             </div>
           </Link>
           <Link
             to="/"
-            className="flex items-center gap-2 text-sm font-medium text-[#64607A] hover:text-[#1D1B22] transition-colors"
+            className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to home
@@ -177,15 +177,15 @@ const PrivacyPage: React.FC = () => {
       </div>
 
       <div className="max-w-4xl mx-auto px-6 py-10">
-        <div className="rounded-[2rem] border border-[#E4E0F5] bg-white p-8 lg:p-10 shadow-sm">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E4E0F5] bg-[#F5F3FF] px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em]"
+        <div className="rounded-xl border border-border bg-card p-8 lg:p-10">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em]"
             style={{ color: GRAD }}>
             <Shield className="h-3.5 w-3.5" /> Privacy Policy
           </div>
-          <h1 className="mt-6 text-4xl font-bold tracking-tight text-[#1D1B22] md:text-5xl">
+          <h1 className="mt-6 text-4xl font-bold tracking-tight text-foreground md:text-5xl">
             Privacy built for a product that listens, summarizes, and acts.
           </h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-[#64607A]">
+          <p className="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">
             This Privacy Policy explains how Meetiva collects, uses, discloses, and protects
             information when you use our AI-powered meeting intelligence platform.
           </p>
@@ -195,9 +195,9 @@ const PrivacyPage: React.FC = () => {
               ['Encryption', 'AES-256 + TLS 1.3'],
               ['Retention', 'User-controlled'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-2xl border border-[#E4E0F5] bg-[#F8F7FF] p-4">
-                <p className="text-xs uppercase tracking-[0.24em] text-[#64607A]">{label}</p>
-                <p className="mt-2 text-sm font-semibold text-[#1D1B22]">{value}</p>
+              <div key={label} className="rounded-xl border border-border bg-muted p-4">
+                <p className="text-xs uppercase tracking-[0.24em] text-muted-foreground">{label}</p>
+                <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
               </div>
             ))}
           </div>
@@ -205,19 +205,19 @@ const PrivacyPage: React.FC = () => {
 
         <div className="mt-8 space-y-6">
           {sections.map((section, index) => (
-            <div key={section.title} className="rounded-2xl border border-[#E4E0F5] bg-white p-6 shadow-sm">
+            <div key={section.title} className="rounded-xl border border-border bg-card p-6">
               <div className="flex items-start gap-4">
                 <div
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-white"
                   style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
                 >
                   <Lock className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-4">
-                    <h2 className="text-xl font-semibold text-[#1D1B22]">{section.title}</h2>
+                    <h2 className="text-xl font-semibold text-foreground">{section.title}</h2>
                     <span
-                      className="rounded-full border border-[#E4E0F5] bg-[#F8F7FF] px-3 py-1 text-xs font-semibold"
+                      className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold"
                       style={{ color: GRAD }}
                     >
                       {String(index + 1).padStart(2, '0')}
@@ -227,11 +227,11 @@ const PrivacyPage: React.FC = () => {
                     {section.blocks
                       ? section.blocks.map((block) => (
                           <div key={block.subtitle}>
-                            <p className="text-sm font-semibold text-[#1D1B22] mb-2">{block.subtitle}</p>
+                            <p className="text-sm font-semibold text-foreground mb-2">{block.subtitle}</p>
                             {block.items.map((item) => (
                               <div
                                 key={item}
-                                className="rounded-2xl border border-[#E4E0F5] bg-[#F8F7FF] p-4 text-sm leading-7 text-[#64607A] mb-2"
+                                className="rounded-xl border border-border bg-muted p-4 text-sm leading-7 text-muted-foreground mb-2"
                               >
                                 {item}
                               </div>
@@ -241,7 +241,7 @@ const PrivacyPage: React.FC = () => {
                       : section.items?.map((item) => (
                           <div
                             key={item}
-                            className="rounded-2xl border border-[#E4E0F5] bg-[#F8F7FF] p-4 text-sm leading-7 text-[#64607A]"
+                            className="rounded-xl border border-border bg-muted p-4 text-sm leading-7 text-muted-foreground"
                           >
                             {item}
                           </div>
@@ -253,9 +253,9 @@ const PrivacyPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-8 rounded-[2rem] border border-[#E4E0F5] bg-white p-8 shadow-sm">
-          <h2 className="text-2xl font-semibold text-[#1D1B22]">Contact</h2>
-          <p className="mt-3 text-sm leading-7 text-[#64607A]">
+        <div className="mt-8 rounded-xl border border-border bg-card p-8">
+          <h2 className="text-2xl font-semibold text-foreground">Contact</h2>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
             For privacy-related questions or requests, contact us at privacy.meetiva.ai@gmail.com.
           </p>
           <Link
