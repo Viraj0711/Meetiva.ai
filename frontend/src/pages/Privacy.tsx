@@ -79,7 +79,7 @@ const sections = [
     title: '5. Data storage and security',
     items: [
       'Data is stored in MongoDB Atlas with access restricted by role-based permissions.',
-      'AES-256 encryption at rest and TLS 1.3 encryption in transit.',
+      'Industry-standard encryption at rest and in transit.',
       'Session and rate-limiting data is managed via Redis and is not used for long-term profiling.',
       'OAuth tokens (for example, Google Calendar) are encrypted at rest.',
       'No method of transmission or storage is 100% secure; we cannot guarantee absolute security.',
@@ -181,7 +181,7 @@ const PrivacyPage: React.FC = () => {
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {[
               ['Last updated', 'September 2026'],
-              ['Encryption', 'AES-256 + TLS 1.3'],
+              ['Encryption', 'Industry-standard'],
               ['Retention', 'User-controlled'],
             ].map(([label, value]) => (
               <div key={label} className="p-4 rounded-lg border border-border bg-muted/50">

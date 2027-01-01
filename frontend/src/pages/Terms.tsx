@@ -61,7 +61,7 @@ const sections = [
   {
     title: '8. Data Security',
     items: [
-      'Meetiva implements industry-standard safeguards, including AES-256 encryption at rest and TLS 1.3 encryption in transit, and role-based access controls to protect your data.',
+      'Meetiva implements industry-standard safeguards, including encryption at rest and in transit, and role-based access controls to protect your data.',
       'No system is completely secure, and Meetiva cannot guarantee absolute security of transmitted or stored information.',
     ],
   },

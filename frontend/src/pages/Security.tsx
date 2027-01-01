@@ -6,8 +6,8 @@ const sections = [
   {
     title: '1. Encryption',
     items: [
-      'All data at rest is encrypted using AES-256.',
-      'All data in transit is encrypted using TLS 1.3.',
+      'All data at rest is encrypted.',
+      'All data in transit is encrypted.',
       'OAuth tokens (e.g., Google Calendar) are encrypted at rest.',
     ],
   },
