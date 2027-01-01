@@ -85,6 +85,7 @@ ai-system/
 
 # ─── AI Agent Skills / Tooling (local only) ──────────────────────────────────
 .claude/
+.agents/
 .specify/
 .impeccable/
 **/.impeccable/

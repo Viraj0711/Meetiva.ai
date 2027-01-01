@@ -9,9 +9,6 @@ import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { loginSuccess } from '@/store/slices/authSlice';
 import { Building2, Users, UserCheck, ArrowRight, CheckCircle, AlertCircle } from 'lucide-react';
 
-const GRAD = '#5B3FD6';
-const GRAD2 = '#8B5CF6';
-
 const InviteLanding: React.FC = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
@@ -23,7 +20,6 @@ const InviteLanding: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<'details' | 'register' | 'success'>('details');
 
-  // Registration form
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -88,7 +84,6 @@ const InviteLanding: React.FC = () => {
         email: invite?.email || email,
       });
 
-      // Auto-login the new user
       const loginResult = await authService.login({
         email: invite?.email || email,
         password,
@@ -105,10 +100,10 @@ const InviteLanding: React.FC = () => {
 
   const getRoleIcon = (role: string) => {
     switch (role) {
-      case 'manager': return <Users size={24} style={{ color: GRAD }} />;
-      case 'team_leader': return <UserCheck size={24} style={{ color: GRAD }} />;
-      case 'member': return <UserCheck size={24} style={{ color: GRAD }} />;
-      default: return <Building2 size={24} style={{ color: GRAD }} />;
+      case 'manager': return <Users size={24} className="text-muted-foreground" />;
+      case 'team_leader': return <UserCheck size={24} className="text-muted-foreground" />;
+      case 'member': return <UserCheck size={24} className="text-muted-foreground" />;
+      default: return <Building2 size={24} className="text-muted-foreground" />;
     }
   };
 
@@ -123,10 +118,10 @@ const InviteLanding: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#FCFBFF' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-[#E4E0F5] border-t-[#5B3FD6] rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm text-[#64607A]">Loading invite details...</p>
+          <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-xs text-muted-foreground">Loading invite details…</p>
         </div>
       </div>
     );
@@ -134,15 +129,15 @@ const InviteLanding: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#FCFBFF' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="max-w-md w-full mx-4 text-center">
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center bg-red-50">
-            <AlertCircle size={32} className="text-red-500" />
+          <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center text-destructive mx-auto mb-4">
+            <AlertCircle size={20} />
           </div>
-          <h1 className="text-2xl font-bold text-[#1D1B22] mb-3">Invite Error</h1>
-          <p className="text-sm text-[#64607A] mb-6">{error}</p>
+          <h1 className="font-medium text-base mb-2">Invite error</h1>
+          <p className="text-xs text-muted-foreground mb-6">{error}</p>
           <Button onClick={() => navigate('/')} variant="outline">
-            Go to Homepage
+            Go to homepage
           </Button>
         </div>
       </div>
@@ -151,17 +146,17 @@ const InviteLanding: React.FC = () => {
 
   if (step === 'success') {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#FCFBFF' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="max-w-md w-full mx-4 text-center">
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
-            <CheckCircle size={32} className="text-white" />
+          <div className="w-10 h-10 rounded-lg bg-success flex items-center justify-center text-success-foreground mx-auto mb-4">
+            <CheckCircle size={20} />
           </div>
-          <h1 className="text-2xl font-bold text-[#1D1B22] mb-3">Welcome to the team!</h1>
-          <p className="text-sm text-[#64607A] mb-6">
+          <h1 className="font-medium text-base mb-2">Welcome to the team!</h1>
+          <p className="text-xs text-muted-foreground mb-6">
             You've joined <strong>{invite?.organization?.name}</strong> as a <strong>{getRoleLabel(invite?.role || '')}</strong>.
           </p>
           <Button onClick={() => navigate('/dashboard')} className="w-full">
-            Go to Dashboard
+            Go to dashboard
           </Button>
         </div>
       </div>
@@ -169,31 +164,27 @@ const InviteLanding: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#FCFBFF' }}>
+    <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="max-w-md w-full mx-4">
         <div className="text-center mb-8">
-          <div
-            className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center text-white font-bold text-lg"
-            style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
-          >
+          <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium mx-auto mb-4">
             M
           </div>
-          <h1 className="text-2xl font-bold text-[#1D1B22]">You're Invited!</h1>
+          <h1 className="font-medium text-base">You're invited!</h1>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E4E0F5] p-6 shadow-sm">
-          {/* Invite Details */}
+        <div className="p-6 rounded-xl border border-border bg-card">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center bg-[#F5F3FF]">
+            <div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center text-muted-foreground mx-auto mb-3">
               {getRoleIcon(invite?.role || '')}
             </div>
-            <h2 className="text-lg font-bold text-[#1D1B22]">{invite?.organization?.name}</h2>
-            <p className="text-sm text-[#64607A] mt-1">
+            <h2 className="font-medium text-sm">{invite?.organization?.name}</h2>
+            <p className="text-xs text-muted-foreground mt-1">
               {invite?.inviter?.name || 'Someone'} invited you to join as{' '}
               <strong>{getRoleLabel(invite?.role || '')}</strong>
             </p>
             {invite?.project && (
-              <p className="text-xs text-[#64607A] mt-2">
+              <p className="text-[10px] text-muted-foreground mt-2">
                 Project: {invite.project.name}
                 {invite.team && ` • Team: ${invite.team.name}`}
               </p>
@@ -201,13 +192,12 @@ const InviteLanding: React.FC = () => {
           </div>
 
           {isAuthenticated ? (
-            // Already logged in — accept directly
             <div>
-              <p className="text-sm text-[#64607A] mb-4 text-center">
+              <p className="text-xs text-muted-foreground mb-4 text-center">
                 You're logged in. Click below to accept this invite.
               </p>
               {formError && (
-                <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">
+                <div className="mb-4 p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-xs text-destructive">
                   {formError}
                 </div>
               )}
@@ -216,23 +206,20 @@ const InviteLanding: React.FC = () => {
                 disabled={submitting}
                 className="w-full"
               >
-                {submitting ? 'Accepting...' : 'Accept Invite'}
+                {submitting ? 'Accepting…' : 'Accept invite'}
                 <ArrowRight size={16} className="ml-2" />
               </Button>
             </div>
           ) : (
-            // Not logged in — show registration form
             <div>
-              <p className="text-sm text-[#64607A] mb-4 text-center">
+              <p className="text-xs text-muted-foreground mb-4 text-center">
                 Create an account to accept this invite.
               </p>
 
               <form onSubmit={(e) => { e.preventDefault(); handleRegisterAndAccept(); }} className="space-y-4">
                 {!invite?.email && (
                 <div className="mb-3">
-                  <label htmlFor="invite-email" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                    Email
-                  </label>
+                  <label htmlFor="invite-email" className="block text-xs font-medium text-foreground mb-2">Email</label>
                   <Input
                     id="invite-email"
                     type="email"
@@ -241,73 +228,66 @@ const InviteLanding: React.FC = () => {
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
-              )}
+                )}
 
-              <div className="mb-3">
-                <label htmlFor="invite-name" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                  Full Name
-                </label>
-                <Input
-                  id="invite-name"
-                  placeholder="Your name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-
-              <div className="mb-3">
-                <label htmlFor="invite-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                  Password
-                </label>
-                <PasswordInput
-                  id="invite-password"
-                  placeholder="Create password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                />
-              </div>
-
-              <div className="mb-4">
-                <label htmlFor="invite-confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">
-                  Confirm Password
-                </label>
-                <PasswordInput
-                  id="invite-confirm-password"
-                  placeholder="Repeat password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                />
-              </div>
-
-              {formError && (
-                <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">
-                  {formError}
+                <div className="mb-3">
+                  <label htmlFor="invite-name" className="block text-xs font-medium text-foreground mb-2">Full name</label>
+                  <Input
+                    id="invite-name"
+                    placeholder="Your name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
                 </div>
-              )}
 
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="w-full"
-              >
-                {submitting ? 'Creating Account...' : 'Create Account & Join'}
-                <ArrowRight size={16} className="ml-2" />
-              </Button>
-              </form>
+                <div className="mb-3">
+                  <label htmlFor="invite-password" className="block text-xs font-medium text-foreground mb-2">Password</label>
+                  <PasswordInput
+                    id="invite-password"
+                    placeholder="Create password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </div>
 
-              <p className="mt-4 text-center text-sm text-[#64607A]">
-                Already have an account?{' '}
-                <button
-                  onClick={() => navigate('/login')}
-                  className="font-bold hover:underline"
-                  style={{ color: GRAD }}
+                <div className="mb-4">
+                  <label htmlFor="invite-confirm-password" className="block text-xs font-medium text-foreground mb-2">Confirm password</label>
+                  <PasswordInput
+                    id="invite-confirm-password"
+                    placeholder="Repeat password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </div>
+
+                {formError && (
+                  <div className="mb-4 p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-xs text-destructive">
+                    {formError}
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full"
                 >
-                  Sign in
-                </button>
-              </p>
-            </div>
+                  {submitting ? 'Creating account…' : 'Create account & join'}
+                  <ArrowRight size={16} className="ml-2" />
+                </Button>
+                </form>
+
+                <p className="mt-4 text-center text-xs text-muted-foreground">
+                  Already have an account?{' '}
+                  <button
+                    onClick={() => navigate('/login')}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Sign in
+                  </button>
+                </p>
+              </div>
           )}
         </div>
       </div>

@@ -3,20 +3,18 @@ import { Link } from 'react-router-dom';
 
 const NotFound: React.FC = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="text-center">
-        <h1 className="mb-4 bg-gradient-primary bg-clip-text text-9xl font-bold text-transparent">
-          404
-        </h1>
-        <h2 className="mb-2 text-3xl font-semibold">Page Not Found</h2>
-        <p className="mb-8 text-muted-foreground">
+        <h1 className="mb-4 font-display font-medium text-6xl text-foreground">404</h1>
+        <h2 className="mb-2 text-xl font-medium text-foreground">Page not found</h2>
+        <p className="mb-8 text-sm text-muted-foreground">
           The page you're looking for doesn't exist.
         </p>
         <Link
           to="/"
-          className="rounded-lg bg-gradient-primary px-6 py-2 font-medium text-white hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Go Home
+          <span>←</span> Go home
         </Link>
       </div>
     </div>

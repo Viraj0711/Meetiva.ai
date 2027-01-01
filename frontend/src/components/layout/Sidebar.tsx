@@ -7,7 +7,6 @@ import {
 import { useAppSelector } from '@/store/hooks';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
-import LineSidebar from './LineSidebar';
 
 const NAV = [
   { id: 'home', label: 'Dashboard', icon: Home, path: '/dashboard' },
@@ -30,16 +29,11 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onToggle }) => {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = React.useState(false);
   const user = useAppSelector((state) => state.auth.user);
-  const activeIndex = React.useMemo(
-    () => NAV.findIndex((item) => location.pathname === item.path),
-    [location.pathname]
-  );
 
   const isActive = (path: string) => location.pathname === path;
 
   const navTo = (path: string) => {
     navigate(path);
-    // On mobile, close drawer after navigation
     if (window.innerWidth < 768 && open) {
       onToggle();
     }
@@ -47,7 +41,6 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onToggle }) => {
 
   return (
     <>
-      {/* Mobile Overlay */}
       {open && window.innerWidth < 768 && (
         <div
           className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
@@ -69,42 +62,30 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onToggle }) => {
         aria-label="Main navigation"
       >
         <div className="relative flex flex-col h-full">
-          {/* Header */}
           <div className="flex items-center justify-between h-14 px-4 border-b border-border">
             <div
-              className="flex items-center gap-3 min-w-0 cursor-pointer"
+              className="flex items-center gap-2 min-w-0 cursor-pointer"
               onClick={() => setCollapsed(false)}
               role="button"
               tabIndex={0}
               aria-label={collapsed ? 'Expand sidebar' : 'Sidebar'}
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-primary-foreground font-display font-bold text-lg"
-                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
-                M
-              </div>
+              <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium shrink-0">M</div>
               {!collapsed && (
-                <div className="flex items-center gap-2.5">
-                  <span className="font-display font-bold text-foreground text-xl tracking-tight">Meetiva</span>
-                  <span className="text-[10px] text-muted-foreground font-medium px-1.5 py-0.5 rounded-full bg-primary/10">AI</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-foreground text-sm">Meetiva</span>
                 </div>
               )}
             </div>
             {!collapsed && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCollapsed(true);
-                }}
-                aria-label="Collapse sidebar"
-              >
+              <Button variant="ghost" size="sm"
+                onClick={(e) => { e.stopPropagation(); setCollapsed(true); }}
+                aria-label="Collapse sidebar">
                 <X size={18} />
               </Button>
             )}
           </div>
 
-          {/* Navigation */}
           <nav className="relative flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Sidebar navigation">
             {collapsed ? (
               NAV.map((item) => {
@@ -114,7 +95,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onToggle }) => {
                   <button
                     key={item.id}
                     onClick={() => navTo(item.path)}
-                    className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl transition-all duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+                    className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
                     ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                     aria-current={active ? 'page' : undefined}
                     title={item.label}
@@ -124,49 +105,36 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onToggle }) => {
                 );
               })
             ) : (
-              <LineSidebar
-                key={activeIndex >= 0 ? activeIndex : -1}
-                items={NAV.map((item) => item.label)}
-                defaultActive={activeIndex >= 0 ? activeIndex : null}
-                accentColor="#A855F7"
-                textColor="#c4c4c4"
-                markerColor="#6c6c6c"
-                showIndex
-                showMarker
-                proximityRadius={100}
-                maxShift={30}
-                falloff="smooth"
-                markerLength={60}
-                markerGap={0}
-                tickScale={0.5}
-                scaleTick
-                itemGap={20}
-                fontSize={1.1}
-                smoothing={150}
-                onItemClick={(index) => navTo(NAV[index]?.path ?? '/dashboard')}
-              />
+              <div className="space-y-1">
+                {NAV.map((item) => {
+                  const active = isActive(item.path);
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => navTo(item.path)}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+                      ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <Icon size={18} strokeWidth={active ? 2.5 : 2} className="flex-shrink-0" aria-hidden="true" />
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </nav>
 
-          {/* Profile section at bottom */}
           <div className="p-3 border-t border-border">
             {collapsed ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-center px-0"
-                onClick={() => navTo('/dashboard/profile')}
-                aria-label="Profile"
-              >
+              <Button variant="ghost" size="sm" className="w-full justify-center px-0"
+                onClick={() => navTo('/dashboard/profile')} aria-label="Profile">
                 <Avatar name={user?.name || 'User'} size="sm" />
               </Button>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-3"
-                onClick={() => navTo('/dashboard/profile')}
-              >
+              <Button variant="ghost" size="sm" className="w-full justify-start gap-3"
+                onClick={() => navTo('/dashboard/profile')}>
                 <Avatar name={user?.name || 'User'} size="sm" />
                 <div className="flex-1 min-w-0 text-left">
                   <div className="text-sm font-semibold text-foreground truncate">{user?.name || 'User'}</div>

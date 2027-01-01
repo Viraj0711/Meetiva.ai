@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
 import { useVerifyOtp, useResendOtp } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import CodeSlots from '@/components/CodeSlots';
@@ -53,40 +52,41 @@ const VerifyEmailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-background">
-      <div className="relative w-full max-w-[400px] mb-8">
-        <button onClick={() => navigate('/login')}
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
-          <ChevronRight size={13} className="rotate-180" /> Back to sign in
-        </button>
-        <div className="flex items-center gap-3 mt-4">
-          <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-medium text-sm">M</div>
-          <span className="font-medium text-foreground text-lg">Meetiva</span>
+      <div className="w-full max-w-[400px]">
+        <div className="flex items-center gap-2 mb-8">
+          <a href="/login" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            ← Back to sign in
+          </a>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
+            <span className="font-medium text-foreground text-lg">Meetiva</span>
+          </div>
         </div>
-      </div>
 
-      <div className="w-full max-w-[400px] bg-card rounded-xl border border-border p-8">
-        <h1 className="text-xl font-medium text-foreground mb-1">Verify your email</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          Enter the 6-digit code sent to <span className="text-foreground">{email}</span>
-        </p>
+        <div className="bg-card rounded-xl border border-border p-8">
+          <h1 className="font-medium text-lg mb-2">Verify your email</h1>
+          <p className="text-sm text-muted-foreground mb-8">
+            Enter the 6-digit code sent to <span className="text-foreground font-medium">{email}</span>
+          </p>
 
-        <CodeSlots
-          length={6}
-          onComplete={handleVerify}
-          status={verifyMutation.isError ? 'error' : 'idle'}
-        />
+          <CodeSlots
+            length={6}
+            onComplete={handleVerify}
+            status={verifyMutation.isError ? 'error' : 'idle'}
+          />
 
-        {verifyMutation.isError && (
-          <p className="text-xs text-destructive mt-3 text-center">That code didn't work. Try again.</p>
-        )}
+          {verifyMutation.isError && (
+            <p className="text-xs text-destructive mt-4 text-center">That code didn't work. Try again.</p>
+          )}
 
-        <div className="mt-6 text-center">
-          <button
-            onClick={handleResend}
-            disabled={cooldown > 0 || resendMutation.isPending}
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            {resendMutation.isPending ? 'Sending...' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-          </button>
+          <div className="mt-8 text-center">
+            <button
+              onClick={handleResend}
+              disabled={cooldown > 0 || resendMutation.isPending}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              {resendMutation.isPending ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

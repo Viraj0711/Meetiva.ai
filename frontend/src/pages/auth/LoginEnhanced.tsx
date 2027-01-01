@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronRight, ArrowRight } from 'lucide-react';
 import { useLogin } from '@/hooks/useAuth';
 import { authService } from '@/services';
 import { Input } from '@/components/ui/Input';
@@ -62,59 +61,60 @@ const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-background">
-      <div className="relative w-full max-w-[400px] mb-8">
-        <button onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
-          <ChevronRight size={13} className="rotate-180" /> Back
-        </button>
-        <div className="flex items-center gap-3 mt-4">
-          <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-medium text-sm">M</div>
-          <span className="font-medium text-foreground text-lg">Meetiva</span>
+      <div className="w-full max-w-[400px]">
+        <div className="flex items-center gap-2 mb-8">
+          <a href="/" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            ← Back
+          </a>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
+            <span className="font-medium text-foreground text-lg">Meetiva</span>
+          </div>
         </div>
-      </div>
 
-      <div className="w-full max-w-[400px] bg-card rounded-xl border border-border p-8">
-        <h1 className="text-xl font-medium text-foreground mb-1">Sign in</h1>
-        <p className="text-sm text-muted-foreground mb-6">Enter your credentials to continue.</p>
+        <div className="bg-card rounded-xl border border-border p-8">
+          <h1 className="font-medium text-lg mb-2">Sign in</h1>
+          <p className="text-sm text-muted-foreground mb-8">Enter your credentials to continue.</p>
 
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-4">
-          <Input id="login-email" label="Email" type="email" value={email} error={error} onChange={(e) => { setError(undefined); setEmail(e.target.value); }} />
+          <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-5">
+            <Input id="login-email" label="Email" type="email" value={email} error={error} onChange={(e) => { setError(undefined); setEmail(e.target.value); }} />
 
-          <div className="flex items-center justify-between mb-1">
-            <label htmlFor="login-password" className="block text-xs font-medium text-foreground">Password</label>
-            <button type="button" onClick={() => navigate('/reset-password')}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-              Forgot password?
+            <div className="flex items-center justify-between mb-1">
+              <label htmlFor="login-password" className="block text-xs font-medium text-foreground">Password</label>
+              <button type="button" onClick={() => navigate('/reset-password')}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                Forgot password?
+              </button>
+            </div>
+            <PasswordInput id="login-password" placeholder="Enter your password" value={pw} onChange={(e) => { setError(undefined); setPw(e.target.value); }} autoComplete="current-password" />
+
+            <button type="submit" disabled={loginMutation.isPending}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium text-primary-foreground bg-primary hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
             </button>
-          </div>
-          <PasswordInput id="login-password" placeholder="Enter your password" value={pw} onChange={(e) => { setError(undefined); setPw(e.target.value); }} autoComplete="current-password" />
 
-          <button type="submit" disabled={loginMutation.isPending}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium text-primary-foreground bg-primary hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            {loginMutation.isPending ? 'Signing in...' : 'Sign in'} <ArrowRight size={14} />
-          </button>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-border" />
+              <span className="text-xs text-muted-foreground">or</span>
+              <div className="flex-1 h-px bg-border" />
+            </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-xs text-muted-foreground">or</span>
-            <div className="flex-1 h-px bg-border" />
-          </div>
+            <button
+              type="button"
+              onClick={authService.googleLoginRedirect}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium border border-border bg-card text-foreground hover:bg-muted transition-colors">
+              <span className="rounded-full flex items-center justify-center text-[10px] font-medium text-white flex-shrink-0 bg-[#4285F4] w-5 h-5">G</span>
+              Continue with Google
+            </button>
+          </form>
 
-          <button
-            type="button"
-            onClick={authService.googleLoginRedirect}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium border border-border bg-card text-foreground hover:bg-muted transition-colors">
-            <span className="rounded-full flex items-center justify-center text-[10px] font-medium text-white flex-shrink-0 bg-[#4285F4] w-5 h-5">G</span>
-            Continue with Google
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          No account?{' '}
-          <button onClick={() => navigate('/register')} className="font-medium text-primary hover:underline">
-            Create one free
-          </button>
-        </p>
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            No account?{' '}
+            <button onClick={() => navigate('/register')} className="font-medium text-primary hover:underline">
+              Create one free
+            </button>
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { Select } from '@/components/ui/Select';
 import { Toggle } from '@/components/ui/Toggle';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
@@ -11,12 +10,10 @@ interface Integration {
   id: string;
   name: string;
   description: string;
-  icon: string;
   connected: boolean;
   status?: 'active' | 'error';
 }
 
-/** Load notification preferences from localStorage */
 const loadNotificationPrefs = () => {
   try {
     const saved = localStorage.getItem('meetiva_notification_prefs');
@@ -31,7 +28,6 @@ const loadNotificationPrefs = () => {
   };
 };
 
-/** Load general preferences from localStorage */
 const loadGeneralPrefs = () => {
   try {
     const saved = localStorage.getItem('meetiva_general_prefs');
@@ -49,11 +45,9 @@ const loadGeneralPrefs = () => {
 const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>('integrations');
 
-  // ── Integration state ──────────────────────────────────────────────────
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [checkingCalendar, setCheckingCalendar] = useState(false);
 
-  // Check actual Google Calendar connection status on mount
   useEffect(() => {
     const checkStatus = async () => {
       try {
@@ -64,7 +58,6 @@ const Settings: React.FC = () => {
             id: 'google-calendar',
             name: 'Google Calendar',
             description: 'Schedule meetings and set reminders',
-            icon: '',
             connected: status.isConnected,
             status: status.isConnected ? 'active' : undefined,
           },
@@ -78,36 +71,26 @@ const Settings: React.FC = () => {
     checkStatus();
   }, []);
 
-  // ── Notifications state ────────────────────────────────────────────────
   const [notifications, setNotifications] = useState(loadNotificationPrefs);
-
-  // ── General preferences state ──────────────────────────────────────────
   const [generalPrefs, setGeneralPrefs] = useState(loadGeneralPrefs);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [prefsMessage, setPrefsMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // ── Handlers ───────────────────────────────────────────────────────────
   const handleToggleIntegration = async (id: string) => {
     if (id === 'google-calendar') {
       const integration = integrations.find((i) => i.id === id);
       if (integration?.connected) {
-        // Disconnect
         try {
           await integrationService.disconnectGoogleCalendar();
           setIntegrations((prev) =>
             prev.map((int) => (int.id === id ? { ...int, connected: false, status: undefined } : int))
           );
-        } catch {
-          // error silently ignored
-        }
+        } catch { /* error silently ignored */ }
       } else {
-        // Connect — redirect to OAuth flow
         try {
           const { authUrl } = await integrationService.getGoogleAuthUrl('');
           window.location.href = authUrl;
-        } catch {
-          // error silently ignored
-        }
+        } catch { /* error silently ignored */ }
       }
     }
   };
@@ -175,16 +158,14 @@ const Settings: React.FC = () => {
   return (
     <div className="flex-1 overflow-y-auto bg-background">
       <div className="max-w-3xl mx-auto p-6 lg:p-8">
-        <div className="space-y-6">
-          {/* Header */}
+        <div className="space-y-8">
           <div>
-            <h1 className="font-display font-bold text-foreground text-2xl lg:text-3xl">Settings</h1>
-            <p className="mt-2 text-muted-foreground">
-              Manage your account, integrations, and preferences
+            <h1 className="font-medium text-lg">Settings</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Manage your account, integrations, and preferences.
             </p>
           </div>
 
-          {/* Tabs */}
           <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="border-b border-border">
             <TabsList>
               {(['integrations', 'notifications', 'preferences'] as const).map((tab) => (
@@ -195,14 +176,13 @@ const Settings: React.FC = () => {
             </TabsList>
           </Tabs>
 
-          {/* Integrations Tab */}
           {activeTab === 'integrations' && (
             <div className="space-y-6">
-              <Card className="border-border bg-muted/30">
+              <Card className="p-6">
                 <CardHeader>
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'var(--primary-muted)' }}>
-                      <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex-shrink-0">
+                      <svg className="w-5 h-5 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
@@ -215,93 +195,79 @@ const Settings: React.FC = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <div>
-                    <h2 className="text-lg font-semibold mb-4">Calendar</h2>
+                  <h2 className="font-medium text-sm mb-4">Calendar</h2>
 
-                    {/* Checking state */}
-                    {checkingCalendar && (
-                      <Card className="p-8 text-center border-border bg-muted/30">
-                        <div className="flex flex-col items-center gap-3">
-                          <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                          <p className="text-sm text-muted-foreground">Checking integration status...</p>
-                        </div>
-                      </Card>
-                    )}
+                  {checkingCalendar && (
+                    <div className="flex flex-col items-center gap-3 py-8 text-center">
+                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+                      <p className="text-sm text-muted-foreground">Checking integration status…</p>
+                    </div>
+                  )}
 
-                    {/* Empty state — no integrations available */}
-                    {!checkingCalendar && integrations.length === 0 && (
-                      <Card className="p-10 text-center border-border bg-muted/30">
-                        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-muted/50">
-                          <svg className="h-6 w-6 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                          </svg>
-                        </div>
-                        <h3 className="font-semibold text-foreground mb-1">No integrations connected</h3>
-                        <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
-                          Connect Google Calendar to sync your meetings, set reminders, and manage your schedule directly from Meetiva.
-                        </p>
-                        <Button onClick={() => handleToggleIntegration('google-calendar')}>
-                          Connect Google Calendar
-                        </Button>
-                      </Card>
-                    )}
+                  {!checkingCalendar && integrations.length === 0 && (
+                    <div className="flex flex-col items-center gap-4 py-8 text-center border border-border rounded-lg">
+                      <svg className="h-8 w-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                      </svg>
+                      <h3 className="font-medium text-foreground">No integrations connected</h3>
+                      <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                        Connect Google Calendar to sync your meetings, set reminders, and manage your schedule directly from Meetiva.
+                      </p>
+                      <Button onClick={() => handleToggleIntegration('google-calendar')}>
+                        Connect Google Calendar
+                      </Button>
+                    </div>
+                  )}
 
-                    {/* Integration cards */}
-                    {!checkingCalendar && integrations.length > 0 && (
-                      <div className="grid gap-4 md:grid-cols-2">
-                        {integrations
-                          .filter((i) => ['google-calendar'].includes(i.id))
-                          .map((integration) => (
-                            <Card key={integration.id} className="p-6">
-                              <div className="flex items-start justify-between">
-                                <div className="flex items-start flex-1">
-                                  <div className="text-4xl mr-4">{integration.icon}</div>
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1">
-                                      <h3 className="font-semibold">{integration.name}</h3>
-                                      {integration.connected && (
-                                        <Badge variant="success">Connected</Badge>
-                                      )}
-                                    </div>
-                                    <p className="text-sm text-muted-foreground">{integration.description}</p>
-                                  </div>
+                  {!checkingCalendar && integrations.length > 0 && (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {integrations
+                        .filter((i) => ['google-calendar'].includes(i.id))
+                        .map((integration) => (
+                          <Card key={integration.id} className="p-6">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-start flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <h3 className="font-medium text-foreground">{integration.name}</h3>
+                                  {integration.connected && (
+                                    <span className="text-xs font-medium border rounded-full px-2 py-0.5 bg-success/10 text-success">
+                                      Connected
+                                    </span>
+                                  )}
                                 </div>
+                                <p className="text-sm text-muted-foreground">{integration.description}</p>
                               </div>
-                              <div className="mt-4">
-                                <Button
-                                  variant={integration.connected ? 'outline' : 'primary'}
-                                  size="sm"
-                                  onClick={() => handleToggleIntegration(integration.id)}
-                                  className="w-full"
-                                >
-                                  {integration.connected ? 'Disconnect' : 'Connect'}
-                                </Button>
-                              </div>
-                            </Card>
-                          ))}
-                      </div>
-                    )}
-                  </div>
+                            </div>
+                            <div className="mt-4">
+                              <Button
+                                variant={integration.connected ? 'outline' : 'primary'}
+                                size="sm"
+                                onClick={() => handleToggleIntegration(integration.id)}
+                                className="w-full"
+                              >
+                                {integration.connected ? 'Disconnect' : 'Connect'}
+                              </Button>
+                            </div>
+                          </Card>
+                        ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
           )}
 
-          {/* Notifications Tab */}
           {activeTab === 'notifications' && (
             <div className="space-y-6">
-              <Card>
+              <Card className="p-6">
                 <CardHeader>
-                  <CardTitle>Email Notifications</CardTitle>
+                  <CardTitle>Email notifications</CardTitle>
                   <CardDescription>Preferences are saved automatically to your browser.</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0">
                   <div className="space-y-4">
                     {notificationItems.map(({ key, label, desc }, idx) => (
-                      <div
-                        key={key}
-                        className={`flex items-center justify-between py-3 ${idx < 4 ? 'border-b border-border' : ''}`}
-                      >
+                      <div key={key} className={`flex items-center justify-between py-4 ${idx < notificationItems.length - 1 ? 'border-b border-border' : ''}`}>
                         <div>
                           <p className="font-medium text-foreground">{label}</p>
                           <p className="text-sm text-muted-foreground">{desc}</p>
@@ -321,12 +287,11 @@ const Settings: React.FC = () => {
             </div>
           )}
 
-          {/* Preferences Tab */}
           {activeTab === 'preferences' && (
             <div className="space-y-6">
               {prefsMessage && (
                 <div
-                  className={`rounded-xl border px-4 py-3 text-sm ${
+                  className={`rounded-lg border px-4 py-3 text-sm ${
                     prefsMessage.type === 'success'
                       ? 'border-success/30 bg-success/10 text-success'
                       : 'border-destructive/30 bg-destructive/10 text-destructive'
@@ -336,28 +301,28 @@ const Settings: React.FC = () => {
                 </div>
               )}
 
-              <Card>
+              <Card className="p-6">
                 <CardHeader>
-                  <CardTitle>General Preferences</CardTitle>
+                  <CardTitle>General preferences</CardTitle>
                 </CardHeader>
                 <CardContent className="pt-0">
                   <div className="space-y-4">
                     <Select
-                      label="Default Meeting Language"
+                      label="Default meeting language"
                       options={languageOptions}
                       value={generalPrefs.language}
                       onChange={(e) => handlePrefsChange('language', e.target.value)}
                     />
 
                     <Select
-                      label="Time Zone"
+                      label="Time zone"
                       options={timezoneOptions}
                       value={generalPrefs.timezone}
                       onChange={(e) => handlePrefsChange('timezone', e.target.value)}
                     />
 
                     <Select
-                      label="Date Format"
+                      label="Date format"
                       options={dateFormatOptions}
                       value={generalPrefs.dateFormat}
                       onChange={(e) => handlePrefsChange('dateFormat', e.target.value)}
@@ -365,20 +330,20 @@ const Settings: React.FC = () => {
                   </div>
                   <div className="flex justify-end mt-6">
                     <Button onClick={handleSavePreferences} disabled={savingPrefs}>
-                      {savingPrefs ? 'Saving...' : 'Save Preferences'}
+                      {savingPrefs ? 'Saving…' : 'Save preferences'}
                     </Button>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="p-6">
                 <CardHeader>
-                  <CardTitle>AI Processing</CardTitle>
+                  <CardTitle>AI processing</CardTitle>
                 </CardHeader>
                 <CardContent className="pt-0">
                   <div className="space-y-4">
                     <Select
-                      label="Summary Length"
+                      label="Summary length"
                       options={summaryLengthOptions}
                       value={generalPrefs.summaryLength}
                       onChange={(e) => handlePrefsChange('summaryLength', e.target.value)}
@@ -386,7 +351,7 @@ const Settings: React.FC = () => {
                   </div>
                   <div className="flex justify-end mt-6">
                     <Button onClick={handleSavePreferences} disabled={savingPrefs}>
-                      {savingPrefs ? 'Saving...' : 'Save Preferences'}
+                      {savingPrefs ? 'Saving…' : 'Save preferences'}
                     </Button>
                   </div>
                 </CardContent>

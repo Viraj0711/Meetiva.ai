@@ -4,6 +4,7 @@ import { ChevronRight, ArrowRight, Check, Lock, Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { Button } from '@/components/ui/Button';
 import { useRequestPasswordReset, useResetPassword } from '@/hooks/useAuth';
 import {
   passwordResetSchema,
@@ -22,14 +23,6 @@ const resetFormSchema = passwordResetConfirmSchema.extend({
 });
 
 type ResetFormData = SchemaOutput<typeof resetFormSchema>;
-
-const GRAD = '#5B3FD6';
-const GRAD2 = '#8B5CF6';
-
-const DOT_GRID: React.CSSProperties = {
-  backgroundImage: 'radial-gradient(circle, rgba(91,63,214,0.08) 1.5px, transparent 1.5px)',
-  backgroundSize: '26px 26px',
-};
 
 const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -77,97 +70,23 @@ const ResetPassword: React.FC = () => {
 
   if (step === 'done') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-        style={{ background: '#FCFBFF' }}>
-        <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-        <div className="relative w-full max-w-[420px] bg-white rounded-[24px] px-8 py-10 text-center"
-          style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10)' }}>
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
-            <Check className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#1D1B22] mb-3">
-            {token ? 'Password updated' : 'Check your inbox'}
-          </h1>
-          <p className="text-sm text-[#64607A] mb-6">
-            {token
-              ? 'Your password has been updated successfully. You can now sign in with your new password.'
-              : "If an account with that email exists, we've sent a password reset link. Please check your inbox and spam folder."}
-          </p>
-          <button onClick={() => navigate('/login')}
-            className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90"
-            style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
-            Back to sign in
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === 'request') {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-        style={{ background: '#FCFBFF' }}>
-        <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-        <div className="absolute -top-32 left-1/4 w-[600px] h-[600px] rounded-full pointer-events-none"
-          style={{ background: `radial-gradient(circle, ${GRAD}0C 0%, transparent 60%)`, filter: 'blur(60px)' }} />
-        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, rgba(244,114,182,0.07) 0%, transparent 60%)', filter: 'blur(60px)' }} />
-
-        <div className="relative w-full max-w-[420px] mb-8">
-          <button onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold mb-5 transition-colors"
-            style={{ color: '#64607A' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = GRAD; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64607A'; }}>
-            <ChevronRight size={13} className="rotate-180" /> Back to home
-          </button>
-          <div className="flex items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-lg"
-              style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
-            <span className="font-bold text-[#1D1B22] text-xl tracking-tight">Meetiva</span>
-          </div>
-        </div>
-
-        <div className="relative w-full max-w-[420px] bg-white rounded-[24px] px-8 py-8"
-          style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10), inset 0 1px 0 rgba(255,255,255,1)' }}>
-          <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight mb-1">Reset password</h1>
-          <p className="text-sm text-[#64607A] mb-7">Enter the email you used to sign up.</p>
-
-          {serverError && (
-            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {serverError}
+      <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-background">
+        <div className="w-full max-w-[420px]">
+          <div className="bg-card rounded-xl border border-border p-8 text-center">
+            <div className="w-12 h-12 rounded-lg bg-success flex items-center justify-center text-success-foreground mx-auto mb-4">
+              <Check className="w-6 h-6" />
             </div>
-          )}
-
-          <form onSubmit={requestForm.handleSubmit(handleRequestSubmit)} className="space-y-5">
-            <div>
-              <label htmlFor="reset-email" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Email address</label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64607A]" />
-                <Input
-                  type="email"
-                  id="reset-email"
-                  error={requestForm.formState.errors.email?.message}
-                  className="pl-11"
-                  placeholder="you@company.com"
-                  {...requestForm.register('email')}
-                />
-              </div>
-            </div>
-
-            <button type="submit"
-              disabled={requestForm.formState.isSubmitting}
-              className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
-              style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
-              {requestForm.formState.isSubmitting ? 'Sending reset link' : 'Send reset link'}
-              {!requestForm.formState.isSubmitting && <ArrowRight className="h-4 w-4" />}
-            </button>
-          </form>
-
-          <div className="mt-6 border-t border-[#E4E0F5] pt-5 text-center text-sm text-[#64607A]">
-            Remember your password?{' '}
-            <Link to="/login" className="font-semibold hover:underline" style={{ color: GRAD }}>Sign in</Link>
+            <h1 className="font-medium text-lg mb-2">
+              {token ? 'Password updated' : 'Check your inbox'}
+            </h1>
+            <p className="text-sm text-muted-foreground mb-6">
+              {token
+                ? 'Your password has been updated successfully. You can now sign in with your new password.'
+                : "If an account with that email exists, we've sent a password reset link. Please check your inbox and spam folder."}
+            </p>
+            <Button onClick={() => navigate('/login')} className="w-full">
+              Back to sign in
+            </Button>
           </div>
         </div>
       </div>
@@ -175,79 +94,112 @@ const ResetPassword: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-12"
-      style={{ background: '#FCFBFF' }}>
-      <div className="absolute inset-0 pointer-events-none" style={DOT_GRID} />
-      <div className="absolute -top-32 right-1/4 w-[600px] h-[600px] rounded-full pointer-events-none"
-        style={{ background: `radial-gradient(circle, ${GRAD2}0C 0%, transparent 60%)`, filter: 'blur(60px)' }} />
-      <div className="absolute -bottom-32 left-1/4 w-[500px] h-[500px] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(244,114,182,0.07) 0%, transparent 60%)', filter: 'blur(60px)' }} />
-
-      <div className="relative w-full max-w-[420px] mb-8">
-        <button onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold mb-5 transition-colors"
-          style={{ color: '#64607A' }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = GRAD; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64607A'; }}>
-          <ChevronRight size={13} className="rotate-180" /> Back to home
-        </button>
-        <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-lg"
-            style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>M</div>
-          <span className="font-bold text-[#1D1B22] text-xl tracking-tight">Meetiva</span>
-        </div>
-      </div>
-
-      <div className="relative w-full max-w-[420px] bg-white rounded-[24px] px-8 py-8"
-        style={{ border: '1px solid rgba(91,63,214,0.12)', boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 16px 48px rgba(91,63,214,0.10), inset 0 1px 0 rgba(255,255,255,1)' }}>
-        <h1 className="text-[26px] font-bold text-[#1D1B22] tracking-tight mb-1">Choose new password</h1>
-        <p className="text-sm text-[#64607A] mb-7">Must be at least 8 characters.</p>
-
-        {serverError && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-            {serverError}
-          </div>
-        )}
-
-        <form onSubmit={resetForm.handleSubmit(handleResetSubmit)} className="space-y-5">
-          <input type="hidden" {...resetForm.register('token')} />
-
-          <div>
-            <label htmlFor="new-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">New password</label>
-            <PasswordInput
-              icon={<Lock size={18} />}
-              id="new-password"
-              error={resetForm.formState.errors.password?.message}
-              placeholder="Minimum 8 characters"
-              autoComplete="new-password"
-              {...resetForm.register('password')}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="confirm-password" className="block text-[11px] font-bold text-[#1D1B22] uppercase tracking-widest mb-2">Confirm new password</label>
-            <PasswordInput
-              icon={<Lock size={18} />}
-              id="confirm-password"
-              error={resetForm.formState.errors.confirmPassword?.message}
-              placeholder="Repeat your password"
-              autoComplete="new-password"
-              {...resetForm.register('confirmPassword')}
-            />
-          </div>
-
-          <button type="submit"
-            disabled={resetForm.formState.isSubmitting}
-            className="w-full py-3 rounded-2xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
-            style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}>
-            {resetForm.formState.isSubmitting ? 'Updating password' : 'Update password'}
-            {!resetForm.formState.isSubmitting && <ArrowRight className="h-4 w-4" />}
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-background">
+      <div className="w-full max-w-[420px]">
+        <div className="flex items-center gap-2 mb-8">
+          <button onClick={() => navigate('/')}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <ChevronRight size={13} className="rotate-180" /> Back
           </button>
-        </form>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
+            <span className="font-medium text-foreground text-lg">Meetiva</span>
+          </div>
+        </div>
 
-        <div className="mt-6 border-t border-[#E4E0F5] pt-5 text-center text-sm text-[#64607A]">
-          Changed your mind?{' '}
-          <Link to="/login" className="font-semibold hover:underline" style={{ color: GRAD }}>Sign in</Link>
+        <div className="bg-card rounded-xl border border-border p-8">
+          {step === 'request' ? (
+            <>
+              <h1 className="font-medium text-lg mb-2">Reset password</h1>
+              <p className="text-sm text-muted-foreground mb-6">Enter the email you used to sign up.</p>
+
+              {serverError && (
+                <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {serverError}
+                </div>
+              )}
+
+              <form onSubmit={requestForm.handleSubmit(handleRequestSubmit)} className="space-y-5">
+                <div>
+                  <label htmlFor="reset-email" className="block text-xs font-medium text-foreground mb-2">Email address</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+                    <Input
+                      type="email"
+                      id="reset-email"
+                      error={requestForm.formState.errors.email?.message}
+                      className="pl-10"
+                      placeholder="you@company.com"
+                      {...requestForm.register('email')}
+                    />
+                  </div>
+                </div>
+
+                <button type="submit"
+                  disabled={requestForm.formState.isSubmitting}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium text-primary-foreground bg-primary hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  {requestForm.formState.isSubmitting ? 'Sending reset link…' : 'Send reset link'}
+                  {!requestForm.formState.isSubmitting && <ArrowRight className="h-4 w-4" />}
+                </button>
+              </form>
+
+              <div className="mt-6 border-t border-border pt-6 text-center text-sm text-muted-foreground">
+                Remember your password?{' '}
+                <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 className="font-medium text-lg mb-2">Choose new password</h1>
+              <p className="text-sm text-muted-foreground mb-6">Must be at least 8 characters.</p>
+
+              {serverError && (
+                <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {serverError}
+                </div>
+              )}
+
+              <form onSubmit={resetForm.handleSubmit(handleResetSubmit)} className="space-y-5">
+                <input type="hidden" {...resetForm.register('token')} />
+
+                <div>
+                  <label htmlFor="new-password" className="block text-xs font-medium text-foreground mb-2">New password</label>
+                  <PasswordInput
+                    icon={<Lock size={16} />}
+                    id="new-password"
+                    error={resetForm.formState.errors.password?.message}
+                    placeholder="Minimum 8 characters"
+                    autoComplete="new-password"
+                    {...resetForm.register('password')}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="confirm-password" className="block text-xs font-medium text-foreground mb-2">Confirm new password</label>
+                  <PasswordInput
+                    icon={<Lock size={16} />}
+                    id="confirm-password"
+                    error={resetForm.formState.errors.confirmPassword?.message}
+                    placeholder="Repeat your password"
+                    autoComplete="new-password"
+                    {...resetForm.register('confirmPassword')}
+                  />
+                </div>
+
+                <button type="submit"
+                  disabled={resetForm.formState.isSubmitting}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium text-primary-foreground bg-primary hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  {resetForm.formState.isSubmitting ? 'Updating password…' : 'Update password'}
+                  {!resetForm.formState.isSubmitting && <ArrowRight className="h-4 w-4" />}
+                </button>
+              </form>
+
+              <div className="mt-6 border-t border-border pt-6 text-center text-sm text-muted-foreground">
+                Changed your mind?{' '}
+                <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

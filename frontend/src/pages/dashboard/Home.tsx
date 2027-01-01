@@ -102,42 +102,38 @@ const DashboardHome: React.FC = () => {
   const totalMeetings = meetingStats?.totalMeetings || meetingStats?.total || 0;
   const weekData = useMemo(() => buildWeekData(meetings), [meetings]);
 
-  const metricTiles = [
-    { l: 'Total meetings', v: String(totalMeetings), sub: totalMeetings > 0 ? `${totalMeetings} total` : 'No meetings yet', icon: FileText },
-    { l: 'Completed tasks', v: String(completedActions), sub: totalTasks > 0 ? `${completedActions}/${totalTasks} done` : 'No tasks yet', icon: Check },
-    { l: 'Avg. duration', v: avgDuration ? `${Math.round(avgDuration)}m` : '0m', sub: totalMeetings > 0 ? `Across ${totalMeetings} meetings` : 'No duration data', icon: Clock },
-    { l: 'Processing', v: String(processingMeetings), sub: processingMeetings > 0 ? 'In queue' : 'All caught up', icon: Calendar },
-  ];
-
   return (
     <div className="flex-1 overflow-y-auto bg-background">
-      <div className="max-w-5xl mx-auto p-6 space-y-6">
+      <div className="max-w-5xl mx-auto p-6 space-y-8">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-medium text-foreground">Dashboard</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Your meeting activity at a glance.</p>
+            <h1 className="font-medium text-2xl mb-1">Dashboard</h1>
+            <p className="text-sm text-muted-foreground">Your meeting activity at a glance.</p>
           </div>
           <Button size="sm" onClick={() => navigate('/dashboard/upload')}>
             <Upload size={14} /> Upload
           </Button>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {metricTiles.map((tile) => (
-            <Card key={tile.l} className="p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
-                  <tile.icon size={16} className="text-muted-foreground" />
-                </div>
-                <div>
-                  <div className="text-2xl font-medium text-foreground tabular-nums">{tile.v}</div>
-                  <div className="text-xs text-muted-foreground">{tile.l}</div>
-                </div>
-              </div>
-            </Card>
-          ))}
+        {/* Key metrics - one line, reading size */}
+        <div className="flex flex-wrap items-center gap-8 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <FileText size={14} className="text-muted-foreground" />
+            <span className="text-foreground font-medium">{totalMeetings}</span> meetings
+          </div>
+          <div className="flex items-center gap-2">
+            <Check size={14} className="text-muted-foreground" />
+            <span className="text-foreground font-medium">{completedActions}</span> of {totalTasks} tasks done
+          </div>
+          <div className="flex items-center gap-2">
+            <Clock size={14} className="text-muted-foreground" />
+            <span className="text-foreground font-medium">{Math.round(avgDuration)}m</span> avg
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar size={14} className="text-muted-foreground" />
+            <span className="text-foreground font-medium">{processingMeetings}</span> processing
+          </div>
         </div>
 
         {/* Chart */}
@@ -185,8 +181,8 @@ const DashboardHome: React.FC = () => {
                     </div>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    m.status === 'completed' ? 'bg-success-muted text-success' :
-                    m.status === 'processing' ? 'bg-warning-muted text-warning' :
+                    m.status === 'completed' ? 'bg-success text-success-foreground' :
+                    m.status === 'processing' ? 'bg-warning text-warning-foreground' :
                     'bg-muted text-muted-foreground'
                   }`}>
                     {m.status}

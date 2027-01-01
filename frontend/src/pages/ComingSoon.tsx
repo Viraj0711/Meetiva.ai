@@ -2,9 +2,6 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Construction } from 'lucide-react';
 
-const GRAD = '#5B3FD6';
-const GRAD2 = '#8B5CF6';
-
 const PAGE_DATA: Record<string, { title: string; description: string }> = {
   changelog: {
     title: 'Changelog',
@@ -61,24 +58,19 @@ const ComingSoonPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: '#FCFBFF' }}>
-      <div className="border-b border-[#E4E0F5] bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+    <div className="min-h-screen flex flex-col bg-background">
+      <div className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
-            <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold"
-              style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
-            >
-              M
-            </div>
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
             <div>
-              <p className="text-xs uppercase tracking-[0.28em] text-[#64607A]">Meetiva.ai</p>
-              <p className="text-sm font-medium text-[#1D1B22]">{data.title}</p>
+              <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">Meetiva.ai</p>
+              <p className="text-sm font-medium text-foreground">{data.title}</p>
             </div>
           </Link>
           <Link
             to="/"
-            className="flex items-center gap-2 text-sm font-medium text-[#64607A] hover:text-[#1D1B22] transition-colors"
+            className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to home
@@ -88,21 +80,15 @@ const ComingSoonPage: React.FC = () => {
 
       <div className="flex-1 flex items-center justify-center px-6 py-20">
         <div className="max-w-xl text-center">
-          <div
-            className="mx-auto mb-6 grid h-20 w-20 place-items-center rounded-3xl text-white"
-            style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
-          >
-            <Construction className="h-9 w-9" />
+          <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-xl bg-primary flex items-center justify-center text-primary-foreground text-xl font-medium">
+            <Construction size={20} />
           </div>
-          <h1 className="text-4xl font-bold tracking-tight text-[#1D1B22] md:text-5xl">
-            {data.title}
-          </h1>
-          <p className="mt-5 text-lg leading-8 text-[#64607A]">{data.description}</p>
+          <h1 className="font-medium text-2xl mb-4">{data.title}</h1>
+          <p className="text-muted-foreground leading-relaxed">{data.description}</p>
           <div className="mt-8 flex items-center justify-center gap-4">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ background: `linear-gradient(135deg, ${GRAD}, ${GRAD2})` }}
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to home

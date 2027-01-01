@@ -24,15 +24,10 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
           bg-card border border-border rounded-xl
           ${padding ? 'p-6' : ''}
           ${isInteractive ? 'cursor-pointer' : ''}
-          ${hover ? 'transition-shadow duration-normal ease-out' : ''}
           ${className}
         `}
         style={{
-          boxShadow: isHovered
-            ? '0 2px 8px rgba(0,0,0,0.06)'
-            : '0 1px 2px rgba(0,0,0,0.04)',
           borderColor: isHovered ? 'var(--border)' : undefined,
-          transition: 'box-shadow var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out)',
         }}
       >
         {children}

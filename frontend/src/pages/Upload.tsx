@@ -65,24 +65,20 @@ const UploadPage: React.FC = () => {
 
   return (
     <div className="flex-1 overflow-y-auto bg-background">
-      <div className="max-w-3xl mx-auto p-6 space-y-6">
+      <div className="max-w-3xl mx-auto p-6 space-y-8">
         <div>
-          <h1 className="text-2xl font-medium text-foreground">Upload meeting</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Drop a recording or transcript. We'll extract what matters.
-          </p>
+          <h1 className="font-medium text-2xl mb-2">Upload meeting</h1>
+          <p className="text-muted-foreground">Drop a recording or transcript. We'll extract what matters.</p>
         </div>
 
         {atLimit && (
-          <Card className="border-warning/30 bg-warning-muted/50">
-            <div className="p-4">
-              <p className="text-sm text-foreground">
-                You've used {meetingCount}/{meetingLimit} meetings this month.
-                <button onClick={() => navigate('/dashboard/upgrade')} className="font-medium text-primary ml-1 hover:underline">
-                  Upgrade to continue
-                </button>
-              </p>
-            </div>
+          <Card className="border border-border p-6">
+            <p className="text-sm text-foreground mb-4">
+              You've used {meetingCount} of {meetingLimit} meetings this month.
+            </p>
+            <Button onClick={() => navigate('/dashboard/upgrade')}>
+              Upgrade to continue
+            </Button>
           </Card>
         )}
 
@@ -101,37 +97,35 @@ const UploadPage: React.FC = () => {
 
         {uploadedFile && uploading && (
           <div className="w-full bg-muted rounded-full h-2">
-            <div className="bg-primary h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
+            <div className="bg-primary h-2 rounded-full" style={{ width: `${progress}%` }} />
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-foreground mb-3">Processing mode</label>
+          <label className="block text-sm font-medium text-foreground mb-3">Processing mode</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {modes.map((m) => (
               <button
                 key={m.id}
                 onClick={() => setMode(m.id)}
-                className={`flex items-start gap-3 p-4 rounded-lg border text-left transition-colors ${
+                className={`flex flex-col items-center gap-2 p-4 rounded-lg border text-left transition-colors ${
                   mode === m.id
-                    ? 'border-primary bg-primary-muted/30'
+                    ? 'border-primary bg-primary/10'
                     : 'border-border bg-card hover:bg-muted'
                 }`}>
-                <m.icon size={16} className="mt-0.5 text-muted-foreground flex-shrink-0" />
-                <div>
-                  <div className="text-sm font-medium text-foreground">{m.label}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{m.desc}</div>
-                </div>
+                <m.icon size={18} className="text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">{m.label}</span>
+                <span className="text-xs text-muted-foreground">{m.desc}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex items-center gap-3 pt-2">
-          <Button onClick={handleUpload} disabled={!uploadedFile || uploading} size="lg">
-            {uploading ? `Uploading... ${progress}%` : 'Upload and process'}
+        <div className="flex items-center gap-3 pt-4">
+          <Button onClick={handleUpload} disabled={!uploadedFile || uploading} size="lg" className="w-full sm:w-auto">
+            {uploading ? `Uploading… ${progress}%` : 'Upload and process'}
           </Button>
-          <Button variant="ghost" onClick={() => navigate('/dashboard')}>
+          <Button variant="ghost" onClick={() => navigate('/dashboard')} className="w-full sm:w-auto">
             Cancel
           </Button>
         </div>
