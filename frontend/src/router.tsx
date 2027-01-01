@@ -29,6 +29,7 @@ const Pricing = React.lazy(() => import('@/pages/Pricing'));
 const Contact = React.lazy(() => import('@/pages/Contact'));
 const Terms = React.lazy(() => import('@/pages/Terms'));
 const Privacy = React.lazy(() => import('@/pages/Privacy'));
+const Security = React.lazy(() => import('@/pages/Security'));
 const ComingSoon = React.lazy(() => import('@/pages/ComingSoon'));
 const NotFound = React.lazy(() => import('@/pages/NotFound'));
 const InviteLanding = React.lazy(() => import('@/pages/InviteLanding'));
@@ -175,7 +176,7 @@ const router = createBrowserRouter([
     path: '/security',
     element: (
       <Suspense fallback={<LoadingSpinner />}>
-        <ComingSoon />
+        <Security />
       </Suspense>
     ),
   },
