@@ -143,7 +143,7 @@ const Profile: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-6 py-8">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
         <Card className="p-6 mb-8">
           <div className="flex items-center gap-6">
             <div className="relative">

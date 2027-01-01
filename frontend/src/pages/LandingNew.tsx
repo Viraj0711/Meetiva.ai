@@ -10,7 +10,7 @@ const Landing: React.FC = () => {
     <div className="min-h-screen bg-background text-foreground">
       {/* NAV */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
-        <div className="mx-auto max-w-6xl px-6 h-16 flex items-center justify-between">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
             <span className="font-medium text-foreground text-lg">Meetiva</span>
@@ -27,12 +27,12 @@ const Landing: React.FC = () => {
       </header>
 
       {/* HERO */}
-      <section id="hero" className="relative py-24 lg:py-32 px-6">
+      <section id="hero" className="relative py-16 sm:py-24 lg:py-32 px-4 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="font-display font-medium leading-tight text-4xl md:text-5xl lg:text-6xl mb-6">
+          <h1 className="font-display font-medium leading-tight text-3xl sm:text-4xl md:text-5xl lg:text-6xl mb-6">
             Meetings that turn into decisions
           </h1>
-          <p className="text-lg text-muted-foreground leading-relaxed mb-10 max-w-xl mx-auto">
+          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-8 sm:mb-10 max-w-xl mx-auto">
             Meetiva records, transcribes, and extracts the signal from every meeting — summaries, tasks, and calendar sync — so nothing gets lost after the call ends.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -47,16 +47,16 @@ const Landing: React.FC = () => {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how-it-works" className="py-24 border-t border-border px-6">
+      <section id="how-it-works" className="py-16 sm:py-24 border-t border-border px-4 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <h2 className="font-medium text-xl mb-12">From recording to action</h2>
 
-          <div className="space-y-16">
-            <div className="flex flex-col lg:flex-row items-center gap-12">
+          <div className="space-y-12 sm:space-y-16">
+            <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-12">
               <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center shrink-0">
                 <FileText size={20} className="text-muted-foreground" />
               </div>
-              <div className="lg:w-1/2">
+              <div className="lg:w-1/2 sm:w-full">
                 <h3 className="font-medium text-lg mb-4">Record or connect</h3>
                 <p className="text-muted-foreground leading-relaxed">
                   Drop a recording, paste a transcript, or connect your calendar. Meetiva handles the rest.
@@ -64,11 +64,11 @@ const Landing: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row items-center gap-12">
+            <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-12">
               <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center shrink-0">
                 <Calendar size={20} className="text-muted-foreground" />
               </div>
-              <div className="lg:w-1/2">
+              <div className="lg:w-1/2 sm:w-full">
                 <h3 className="font-medium text-lg mb-4">Signal extracted automatically</h3>
                 <p className="text-muted-foreground leading-relaxed">
                   Summaries, decisions, tasks with owners, and due dates appear without templates or editing.
@@ -76,11 +76,11 @@ const Landing: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row items-center gap-12">
+            <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-12">
               <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center shrink-0">
                 <Check size={20} className="text-muted-foreground" />
               </div>
-              <div className="lg:w-1/2">
+              <div className="lg:w-1/2 sm:w-full">
                 <h3 className="font-medium text-lg mb-4">Work keeps moving</h3>
                 <p className="text-muted-foreground leading-relaxed">
                   Tasks sync to your calendar and team workspace. Everyone knows what to do next.
@@ -92,7 +92,7 @@ const Landing: React.FC = () => {
       </section>
 
       {/* PRICING */}
-      <section id="pricing" className="py-24 border-t border-border px-6">
+      <section id="pricing" className="py-16 sm:py-24 border-t border-border px-4 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <div className="text-center mb-12">
             <h2 className="font-medium text-xl mb-4">Simple pricing</h2>
@@ -142,16 +142,16 @@ const Landing: React.FC = () => {
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-border bg-background px-6 py-12">
+      <footer className="border-t border-border bg-background px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
               <span className="font-medium text-foreground text-lg">Meetiva</span>
             </div>
             <p className="text-sm text-muted-foreground">The AI meeting workspace built for momentum.</p>
           </div>
-          <div className="border-t border-border pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          <div className="border-t border-border pt-6 sm:pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
             <span>© 2027 Meetiva, Inc.</span>
             <span>Privacy · Terms · Security</span>
           </div>

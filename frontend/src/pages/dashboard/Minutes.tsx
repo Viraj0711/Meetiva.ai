@@ -62,7 +62,7 @@ const DashboardMinutes: React.FC = () => {
 
   return (
     <div className="flex-1 overflow-y-auto bg-background">
-      <div className="max-w-[860px] mx-auto px-6 py-8">
+      <div className="max-w-[860px] mx-auto px-4 sm:px-6 py-8">
         <div className="flex items-start justify-between mb-8">
           <div>
             <h1 className="font-medium text-lg">Minutes of meeting</h1>

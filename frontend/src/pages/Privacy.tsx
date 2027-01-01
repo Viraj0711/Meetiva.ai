@@ -168,7 +168,7 @@ const PrivacyPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-10">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
         <div className="p-8 rounded-xl border border-border bg-card">
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/50 px-4 py-2 text-xs font-medium uppercase tracking-[0.28em] text-muted-foreground">
             <Shield className="h-3.5 w-3.5" /> Privacy policy

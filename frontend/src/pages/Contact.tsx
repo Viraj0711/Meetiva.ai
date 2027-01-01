@@ -30,14 +30,14 @@ const ContactPage: React.FC = () => {
 
   return (
     <div className="relative min-h-screen bg-background overflow-hidden">
-      <nav className="relative z-10 container mx-auto px-6 py-4">
+      <nav className="relative z-10 container mx-auto px-4 sm:px-6 py-4">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">M</div>
           <span className="font-medium text-foreground text-lg">Meetiva</span>
         </div>
       </nav>
 
-      <section className="relative z-10 container mx-auto px-6 py-20">
+      <section className="relative z-10 container mx-auto px-4 sm:px-6 py-12 sm:py-20">
         <div className="max-w-3xl">
           <div className="text-center mb-12">
             <h1 className="font-medium text-2xl mb-4">Get in touch</h1>

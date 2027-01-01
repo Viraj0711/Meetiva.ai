@@ -94,7 +94,7 @@ const SubscriptionUpgrade: React.FC = () => {
     (location.state as { reason?: string } | null)?.reason === 'meeting-limit';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-6 py-6">
+    <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 py-6">
       {limitRedirected && (
         <Card className="p-6">
           <p className="font-medium text-sm mb-3">You've reached your free meeting limit</p>

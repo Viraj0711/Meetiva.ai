@@ -65,7 +65,7 @@ const UploadPage: React.FC = () => {
 
   return (
     <div className="flex-1 overflow-y-auto bg-background">
-      <div className="max-w-3xl mx-auto p-6 space-y-8">
+      <div className="max-w-3xl mx-auto p-4 sm:px-6 space-y-8">
         <div>
           <h1 className="font-medium text-2xl mb-2">Upload meeting</h1>
           <p className="text-muted-foreground">Drop a recording or transcript. We'll extract what matters.</p>
