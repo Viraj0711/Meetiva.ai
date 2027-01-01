@@ -15,6 +15,7 @@ import TeamMember from '../models/TeamMember';
 import Team from '../models/Team';
 import { removeUser, getDisposedContent } from '../services/userRemoval';
 import { Types } from 'mongoose';
+import { randomInt } from 'crypto';
 
 const log = createLogger('meetiva:organizations');
 
@@ -47,11 +48,17 @@ const generateTempPassword = (): string => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
   const specials = '!@#$%';
   let pw = '';
-  for (let i = 0; i < 8; i++) pw += chars[Math.floor(Math.random() * chars.length)];
-  pw += specials[Math.floor(Math.random() * specials.length)];
-  pw += Math.floor(Math.random() * 90 + 10).toString();
-  // Shuffle
-  return pw.split('').sort(() => Math.random() - 0.5).join('');
+  for (let i = 0; i < 8; i++) pw += chars[randomInt(chars.length)];
+  pw += specials[randomInt(specials.length)];
+  pw += randomInt(10, 100).toString();
+
+  // Secure Fisher-Yates shuffle
+  const arr = pw.split('');
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.join('');
 };
 
 // ── Helper: slugify ────────────────────────────────────────────────────────
