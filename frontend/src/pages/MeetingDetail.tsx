@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import MeetingDetailSkeleton from '@/pages/MeetingDetailSkeleton';
 import { meetingService, taskService } from '@/services';
 import { Meeting, MeetingSummary, Transcript, Task, UpdateTaskRequest, MeetingPriority } from '@/types';
 import { formatDate } from '@/utils';
@@ -165,11 +165,7 @@ const MeetingDetail: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
+    return <MeetingDetailSkeleton />;
   }
 
   if (!meeting) {

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Progress } from '@/components/ui/Progress';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { meetingService } from '@/services';
 import { Meeting } from '@/types';
 import { Activity, ArrowRight, CheckCircle2, Clock3, FileText, Sparkles, Wand2 } from 'lucide-react';
@@ -107,7 +107,7 @@ const Processing: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border bg-muted/30 shadow-sm">
-                    <LoadingSpinner size="lg" />
+                    <Skeleton width="24" height="24" className="rounded-full" />
                   </div>
                   <div>
                     <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -185,7 +185,7 @@ const Processing: React.FC = () => {
                         {isComplete ? (
                           <CheckCircle2 className="h-5 w-5" />
                         ) : isActive ? (
-                          <LoadingSpinner size="sm" />
+                          <Skeleton width="14" height="14" className="rounded-full" />
                         ) : (
                           <span className="text-sm font-semibold">{step.id}</span>
                         )}

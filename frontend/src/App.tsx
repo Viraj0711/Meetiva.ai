@@ -8,7 +8,7 @@ import ThemeProvider from '@/components/ThemeProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { authService } from '@/services';
 import { loginSuccess } from '@/store/slices/authSlice';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import ShellSkeleton from '@/components/ui/ShellSkeleton';
 import { Toaster } from 'sonner';
 
 const queryClient = new QueryClient({
@@ -53,14 +53,7 @@ const AuthInitializer: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }, [dispatch]);
 
   if (initializing) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="text-center space-y-4">
-          <LoadingSpinner size="lg" />
-          <p className="text-sm text-white/55">Restoring session...</p>
-        </div>
-      </div>
-    );
+    return <ShellSkeleton />;
   }
 
   return <>{children}</>;

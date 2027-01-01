@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import TeamReportSkeleton from '@/pages/TeamReportSkeleton';
 import { useAppSelector } from '@/store/hooks';
 import { selectIsManagerOrLead, selectUserTeams } from '@/store/selectors/authSelectors';
 import { meetingService, taskService } from '@/services';
@@ -83,11 +83,7 @@ const TeamReport: React.FC = () => {
   }
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <LoadingSpinner />
-      </div>
-    );
+    return <TeamReportSkeleton />;
   }
 
   // Calculate team member statistics

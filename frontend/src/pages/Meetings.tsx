@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import MeetingsSkeleton from '@/pages/MeetingsSkeleton';
 import { useAppSelector } from '@/store/hooks';
 import { selectIsManagerOrLead } from '@/store/selectors/authSelectors';
 import { useMeetings, useDeleteMeeting } from '@/hooks';
@@ -141,11 +141,7 @@ const Meetings: React.FC = () => {
           </Card>
 
           {/* Meetings List */}
-          {isLoading ? (
-            <div className="flex items-center justify-center h-96">
-              <LoadingSpinner size="lg" />
-            </div>
-          ) : filteredMeetings.length === 0 ? (
+          {isLoading ? <MeetingsSkeleton /> : filteredMeetings.length === 0 ? (
             <Card className="p-12 text-center">
               <div className="mx-auto w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
                 <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">

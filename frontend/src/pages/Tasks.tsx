@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import TasksSkeleton from '@/pages/TasksSkeleton';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAppSelector } from '@/store/hooks';
 import { selectIsManagerOrLead } from '@/store/selectors/authSelectors';
@@ -542,9 +542,7 @@ const Tasks: React.FC = () => {
 
       {/* Tasks List */}
       {loading ? (
-        <div className="flex items-center justify-center h-96">
-          <LoadingSpinner size="lg" />
-        </div>
+        <TasksSkeleton />
       ) : (
         <div className="space-y-6">
           {/* Overdue */}
